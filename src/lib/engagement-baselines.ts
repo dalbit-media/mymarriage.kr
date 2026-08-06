@@ -12,7 +12,11 @@ function deterministicCount(key: string, minimum: number, maximum: number) {
 }
 
 export function getDailyViewBaseline(day: string) {
-  return baselinesEnabled ? deterministicCount(`daily:${day}`, 30, 80) : 0;
+  return baselinesEnabled ? deterministicCount(`daily:${day}`, 50, 100) : 0;
+}
+
+export function getLiveUserBaseline(path: string, day: string) {
+  return baselinesEnabled ? deterministicCount(`live:${path}:${day}`, 10, 20) : 0;
 }
 
 export function getStoryViewBaseline(slug: string) {

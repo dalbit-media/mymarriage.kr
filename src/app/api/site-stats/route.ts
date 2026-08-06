@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getDatabase } from "../../../lib/database";
-import { getDailyViewBaseline } from "../../../lib/engagement-baselines";
+import { getDailyViewBaseline, getLiveUserBaseline } from "../../../lib/engagement-baselines";
 
 const liveWindowMs = 60_000;
 const validVisitorId = /^[a-zA-Z0-9_-]{8,100}$/;
@@ -16,8 +16,17 @@ function getStats(path: string) {
   const dailyRow = database.prepare("SELECT COALESCE(SUM(views), 0) AS views FROM page_daily_views WHERE day = ?").get(day) as { views: number };
   const liveRow = database.prepare("SELECT COUNT(*) AS users FROM page_presence WHERE path = ? AND last_seen >= ?").get(path, cutoff) as { users: number };
   const organicViews = Number(dailyRow.views);
+  const organicLiveUsers = Number(liveRow.users);
   const baselineViews = getDailyViewBaseline(day);
-  return { dailyViews: organicViews + baselineViews, liveUsers: Number(liveRow.users), organicViews, baselineViews };
+  const baselineLiveUsers = getLiveUserBaseline(path, day);
+  return {
+    dailyViews: organicViews + baselineViews,
+    liveUsers: organicLiveUsers + baselineLiveUsers,
+    organicViews,
+    baselineViews,
+    organicLiveUsers,
+    baselineLiveUsers,
+  };
 }
 
 export async function POST(request: Request) {
