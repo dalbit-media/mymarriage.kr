@@ -1,0 +1,12 @@
+export type CatalogProfile = { image:string; name:string; meta:string; tags:string[]; emojis:string[]; bio:string; registeredAt:string };
+
+export const seedProfiles:CatalogProfile[] = [
+  { image:"https://images.pexels.com/photos/19999456/pexels-photo-19999456.jpeg?auto=compress&cs=tinysrgb&w=720",name:"다정한 오후",meta:"예비 신부 · 30대 초반",tags:["ENFP","교육","서울"],emojis:["☕","📚","🌿"],bio:"편안한 대화와 함께 성장하는 일상을 꿈꿔요.",registeredAt:"2026-08-06T09:30:00+09:00" },
+  { image:"https://images.pexels.com/photos/4584098/pexels-photo-4584098.jpeg?auto=compress&cs=tinysrgb&w=720",name:"반듯한 온기",meta:"예비 신랑 · 30대 중반",tags:["ISTJ","금융","경기"],emojis:["🏡","🧭","🍵"],bio:"신뢰를 쌓으며 안정적인 가정을 만들고 싶습니다.",registeredAt:"2026-08-06T08:45:00+09:00" },
+  { image:"https://images.pexels.com/photos/25471969/pexels-photo-25471969.jpeg?auto=compress&cs=tinysrgb&w=720",name:"맑은 웃음",meta:"예비 신부 · 20대 후반",tags:["ISFP","디자인","부산"],emojis:["🎨","🌊","📸"],bio:"소소한 여행과 웃음이 많은 관계를 좋아해요.",registeredAt:"2026-08-05T17:20:00+09:00" },
+  { image:"https://images.pexels.com/photos/7652508/pexels-photo-7652508.jpeg?auto=compress&cs=tinysrgb&w=720",name:"단단한 마음",meta:"예비 신랑 · 30대 초반",tags:["ENTJ","IT","서울"],emojis:["💻","🏃","📈"],bio:"각자의 일을 응원하며 함께 앞으로 나아가고 싶어요.",registeredAt:"2026-08-05T14:10:00+09:00" },
+  { image:"https://images.pexels.com/photos/20530568/pexels-photo-20530568.jpeg?auto=compress&cs=tinysrgb&w=720",name:"잔잔한 물결",meta:"예비 신부 · 30대 중반",tags:["INFJ","의료","대전"],emojis:["🕊️","🪷","🎹"],bio:"서로의 마음을 세심하게 돌보는 관계를 바랍니다.",registeredAt:"2026-08-04T18:05:00+09:00" },
+  { image:"https://images.pexels.com/photos/7417188/pexels-photo-7417188.jpeg?auto=compress&cs=tinysrgb&w=720",name:"느긋한 햇살",meta:"예비 신랑 · 30대 후반",tags:["ENFJ","전문직","인천"],emojis:["☀️","🚲","🥂"],bio:"바쁜 하루 끝에도 서로 웃게 하는 사람이 되고 싶어요.",registeredAt:"2026-08-04T11:40:00+09:00" },
+  { image:"https://images.pexels.com/photos/8250636/pexels-photo-8250636.jpeg?auto=compress&cs=tinysrgb&w=720",name:"따뜻한 시선",meta:"예비 신부 · 30대 초반",tags:["ESFJ","연구","서울"],emojis:["🔬","💐","🧁"],bio:"다정한 표현과 솔직한 대화를 중요하게 생각해요.",registeredAt:"2026-08-03T16:25:00+09:00" },
+  { image:"https://images.pexels.com/photos/7956491/pexels-photo-7956491.jpeg?auto=compress&cs=tinysrgb&w=720",name:"조용한 확신",meta:"예비 신랑 · 30대 중반",tags:["INTJ","공공기관","세종"],emojis:["♟️","🌙","🚆"],bio:"말보다 꾸준한 행동으로 믿음을 보여주고 싶습니다.",registeredAt:"2026-08-03T09:15:00+09:00" },
+];

@@ -1,0 +1,22 @@
+.card { min-width:0; overflow:hidden; border:1px solid #d7d0c6; background:#fff; box-shadow:0 14px 34px rgba(70,52,40,.08); transition:transform .2s,box-shadow .2s; }
+.card:hover { transform:translateY(-3px); box-shadow:0 18px 40px rgba(64,50,40,.12); }
+.photo { position:relative; aspect-ratio:4/3.75; display:grid; place-items:center; overflow:hidden; color:#fff; background:#a75e4c; font-family:var(--font-serif),serif; font-size:42px; }
+.photo img { width:100%; height:100%; object-fit:cover; }
+.photo>span { display:grid; justify-items:center; gap:7px; }
+.photo small { font:10px var(--font-sans),sans-serif; opacity:.8; }
+.locked img { filter:blur(14px); transform:scale(1.08); }
+.locked::after { content:""; position:absolute; inset:0; background:rgba(45,39,35,.16); }
+.photo>b { position:absolute; z-index:1; top:10px; right:10px; padding:6px 8px; color:#fff; background:rgba(35,31,28,.78); font:9px var(--font-sans),sans-serif; }
+.card>section { padding:16px; }
+.card h3 { font-family:var(--font-serif),serif; font-size:21px; }
+.card section>p { margin-top:4px; color:#6f6960; font-size:10px; }
+.card section>strong { display:block; margin-top:10px; font-size:17px; }
+.card blockquote { min-height:46px; margin-top:9px; color:#575149; font-size:12px; line-height:1.6; }
+.tags { min-height:25px; margin-top:10px; display:flex; flex-wrap:wrap; gap:5px; }
+.tags span { padding:5px 7px; color:#6f665e; background:#f0ebe4; font-size:9px; }
+.card dl { margin-top:12px; display:grid; grid-template-columns:38px 1fr; gap:5px 10px; padding-top:11px; border-top:1px solid #eee7de; font-size:10px; }
+.card dt { color:#9a8f85; }
+.card dd { margin:0; overflow-wrap:anywhere; }
+.card section>button { width:100%; min-height:40px; margin-top:12px; border:0; color:#fff; background:#293730; font-weight:700; cursor:pointer; }
+@media(max-width:700px){.photo{aspect-ratio:4/4.3;font-size:38px}.card>section{padding:13px}.card h3{font-size:18px}.card blockquote{min-height:0;font-size:11px}.card dl{display:none}.card section>strong{font-size:15px}.tags span:nth-child(n+3){display:none}}
+@media(prefers-reduced-motion:reduce){.card{transition:none}}

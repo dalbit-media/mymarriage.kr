@@ -1,0 +1,7 @@
+.button { position:fixed; z-index:45; right:clamp(16px,2.5vw,34px); bottom:clamp(16px,2.5vw,34px); width:44px; height:44px; display:grid; place-items:center; border:1px solid rgba(255,255,255,.35); border-radius:50%; color:#fff; background:#293730; box-shadow:0 10px 28px rgba(35,31,28,.2); cursor:pointer; animation:reveal .2s ease-out; }
+.button svg { width:18px; height:18px; }
+.button:hover { background:#a75e4c; }
+.button:focus-visible { outline:3px solid rgba(215,109,85,.35); outline-offset:3px; }
+@keyframes reveal { from { opacity:0; transform:translateY(8px); } }
+@media(max-width:600px){.button{width:42px;height:42px;bottom:18px;right:14px}}
+@media(prefers-reduced-motion:reduce){.button{animation:none}}

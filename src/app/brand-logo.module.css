@@ -1,0 +1,24 @@
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font: 700 21px var(--font-serif), serif;
+}
+
+.mark {
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  border-radius: 10px 10px 10px 3px;
+  color: #fff;
+  background: var(--coral);
+  box-shadow: 0 7px 18px rgba(155, 67, 48, .24);
+}
+
+.mark svg {
+  width: 21px;
+  height: 21px;
+  stroke-width: 1.8;
+}

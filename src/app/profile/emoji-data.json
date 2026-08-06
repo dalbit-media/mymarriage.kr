@@ -1,0 +1,41 @@
+{
+  "categories": {
+    "love": ["❤️", "💍", "🌹", "💌", "🫶", "🤝", "💐", "🥂", "🪢", "🧲", "♾️", "🏹", "🦢", "🫂", "🔐"],
+    "calm": ["😌", "🧘", "🕯️", "🍵", "🌙", "☁️", "🪷", "🫧", "📖", "🎐", "🕊️", "🧖", "🪶", "🪨", "🛀"],
+    "active": ["💪", "🏃", "🚴", "🏊", "🧗", "🏋️", "🤸", "⛹️", "🏌️", "🏄", "⛷️", "🤺", "🥊", "🥋", "🛼"],
+    "outdoors": ["🏕️", "🥾", "🛶", "🎣", "🏖️", "🏔️", "🌄", "🌊", "⛺", "🔥", "🧭", "🗺️", "🚵", "🧺", "🪵"],
+    "creative": ["🎨", "📸", "🎬", "🎭", "✍️", "🧶", "🪡", "🖌️", "🖼️", "📐", "🪄", "🗿", "📝", "✂️", "🏺"],
+    "music": ["🎤", "🎸", "🎹", "🎧", "💃", "🎵", "🎻", "🥁", "🎷", "🎺", "🪕", "🪗", "🎼", "🩰", "🪘"],
+    "food": ["☕", "🍷", "🍳", "🍰", "🍜", "🍣", "🥗", "🍕", "🥐", "🍎", "🍓", "🍇", "🥑", "🍲", "🧁"],
+    "travel": ["✈️", "🚗", "🚆", "🏙️", "🚀", "🚢", "⛵", "🚁", "🚌", "🚇", "🏝️", "🗼", "🏛️", "🧳", "🛂"],
+    "learning": ["📚", "🧠", "🔬", "💻", "📰", "♟️", "🔭", "🧪", "🧬", "📊", "📏", "🖥️", "⌨️", "💡", "🎓"],
+    "career": ["💼", "🩺", "⚖️", "🏢", "🏥", "🏫", "🏭", "🚒", "🔧", "🧱", "🧾", "📈", "🗂️", "🛰️", "🧑‍🌾"],
+    "home": ["🏡", "🪴", "🛍️", "🎮", "📱", "🎁", "⏰", "🛏️", "🧹", "🪟", "🪑", "🧸", "🪞", "🔑", "🚪"],
+    "nature": ["🌿", "🌳", "☀️", "🌈", "🦋", "🐶", "🐱", "🐰", "🐦", "🐠", "🐚", "🪸", "🍄", "🐝", "🍀"]
+  },
+  "fieldCategories": {
+    "role": ["love", "career"],
+    "age": ["calm", "active", "travel"],
+    "height": ["active", "outdoors"],
+    "weight": ["active", "food"],
+    "body": ["active", "outdoors", "nature"],
+    "personality": ["love", "calm", "creative", "nature"],
+    "mbti": ["learning", "creative", "career"],
+    "job": ["career", "learning"],
+    "industry": ["career", "creative", "learning"],
+    "education": ["learning", "career"],
+    "school": ["learning", "travel"],
+    "income": ["career", "home"],
+    "worth": ["home", "career"],
+    "bio": ["love", "creative", "calm"],
+    "location": ["travel", "outdoors", "nature"],
+    "relocation": ["travel", "outdoors"],
+    "marriageTiming": ["love", "home", "calm"],
+    "children": ["love", "home", "nature"],
+    "dualIncome": ["career", "home", "love"],
+    "housing": ["home", "nature"],
+    "religion": ["calm", "love"],
+    "smoking": ["active", "calm", "nature"],
+    "drinking": ["food", "love", "calm"]
+  }
+}

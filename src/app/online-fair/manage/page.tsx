@@ -1,0 +1,56 @@
+"use client";
+
+import { ArrowLeft, ArrowUpRight, ImagePlus, WalletCards } from "lucide-react";
+import Link from "next/link";
+import { ChangeEvent, FormEvent, useState, useSyncExternalStore } from "react";
+import PaymentModal from "../../payment-modal";
+import SiteHeader from "../../site-header";
+import { baseBid, bidStep, categories, effectiveBid, FairAd, FairCategory, fairAdsStorageKey, fairBalanceStorageKey, minimumBid, seedAds } from "../fair-data";
+import styles from "./manage.module.css";
+
+type Draft={category:FairCategory;title:string;description:string;image:string;location:string;contact:string;href:string;bidMode:"auto"|"fixed";bid:number;maxBid:number;accent:"coral"|"sage"|"ink"};
+const emptyDraft:Draft={category:"웨딩홀",title:"",description:"",image:"",location:"",contact:"자세히 보기",href:"",bidMode:"auto",bid:baseBid,maxBid:baseBid,accent:"coral"};
+const subscribe=(notify:()=>void)=>{window.addEventListener("storage",notify);window.addEventListener("na-ui-gyeol:fair-balance",notify);window.addEventListener("na-ui-gyeol:fair-ads",notify);return()=>{window.removeEventListener("storage",notify);window.removeEventListener("na-ui-gyeol:fair-balance",notify);window.removeEventListener("na-ui-gyeol:fair-ads",notify);};};
+const balanceSnapshot=()=>localStorage.getItem(fairBalanceStorageKey)??"0";
+const adsSnapshot=()=>localStorage.getItem(fairAdsStorageKey)??"[]";
+const serverBalance=()=>"0";const serverAds=()=>"[]";
+
+function prepareImage(file:File){return new Promise<string>((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>{const image=new Image();image.onload=()=>{const canvas=document.createElement("canvas");canvas.width=720;canvas.height=504;const context=canvas.getContext("2d");if(!context){resolve(String(reader.result));return}const scale=Math.max(canvas.width/image.width,canvas.height/image.height);const width=image.width*scale;const height=image.height*scale;context.drawImage(image,(canvas.width-width)/2,(canvas.height-height)/2,width,height);resolve(canvas.toDataURL("image/jpeg",.7));};image.onerror=reject;image.src=String(reader.result);};reader.onerror=reject;reader.readAsDataURL(file);});}
+function normalizedHref(value:string){const trimmed=value.trim();return /^(https?:|mailto:|tel:|sms:)/i.test(trimmed)?trimmed:`https://${trimmed}`;}
+function isValidHref(value:string){try{const normalized=normalizedHref(value);if(/^mailto:/i.test(normalized))return /^mailto:[^@\s]+@[^@\s]+\.[^@\s]+$/i.test(normalized);if(/^(tel|sms):/i.test(normalized))return /^(tel|sms):\+?[0-9-]{7,}$/i.test(normalized);return ["http:","https:"].includes(new URL(normalized).protocol);}catch{return false;}}
+
+export default function AdManagePage(){
+  const balance=Number(useSyncExternalStore(subscribe,balanceSnapshot,serverBalance));
+  const storedAds=useSyncExternalStore(subscribe,adsSnapshot,serverAds);
+  let customAds:FairAd[]=[];try{customAds=JSON.parse(storedAds) as FairAd[];}catch{}
+  const [draft,setDraft]=useState<Draft>(emptyDraft);const [paymentOpen,setPaymentOpen]=useState(false);const [message,setMessage]=useState("");
+  const ask=minimumBid();const allAds=[...seedAds,...customAds];const competitors=allAds.filter(ad=>ad.category===draft.category).map(ad=>({...ad,bid:effectiveBid(ad,allAds)})).sort((a,b)=>b.bid-a.bid);const nextCompetitive=(competitors[0]?.bid??baseBid-bidStep)+bidStep;const autoPrice=Math.min(draft.maxBid,Math.max(ask,nextCompetitive));const currentBid=draft.bidMode==="auto"?autoPrice:draft.bid;
+  const update=<K extends keyof Draft>(field:K,value:Draft[K])=>{setMessage("");setDraft(current=>({...current,[field]:value}));};
+  const changeCategory=(category:FairCategory)=>{setDraft(current=>({...current,category,bid:Math.max(current.bid,baseBid),maxBid:Math.max(current.maxBid,baseBid)}));setMessage("");};
+  const upload=async(event:ChangeEvent<HTMLInputElement>)=>{const file=event.target.files?.[0];event.target.value="";if(!file)return;if(!file.type.startsWith("image/")){setMessage("이미지 파일을 선택해 주세요.");return}try{update("image",await prepareImage(file));}catch{setMessage("이미지를 처리하지 못했습니다. 다른 파일을 선택해 주세요.");}};
+  const addBalance=(amount:number)=>{const next=balance+amount;localStorage.setItem(fairBalanceStorageKey,String(next));window.dispatchEvent(new Event("na-ui-gyeol:fair-balance"));};
+  const publish=(event:FormEvent)=>{event.preventDefault();if(!draft.image||!draft.title.trim()||!draft.description.trim()||!draft.location.trim()||!draft.contact.trim()||!draft.href.trim()){setMessage("이미지와 모든 광고 정보를 입력해 주세요.");return}if(!isValidHref(draft.href)){setMessage("웹사이트, 이메일, 전화 또는 메시지 링크를 올바르게 입력해 주세요.");return}if(draft.bidMode==="fixed"&&draft.bid<ask){setMessage(`현재 최소 입찰가는 ${ask.toLocaleString()}원입니다.`);return}if(draft.bidMode==="auto"&&draft.maxBid<ask){setMessage(`자동 입찰 한도는 최소 ${ask.toLocaleString()}원이어야 합니다.`);return}if(balance<currentBid){setMessage(`잔액이 ${Math.max(0,currentBid-balance).toLocaleString()}원 부족합니다. 먼저 잔액을 충전해 주세요.`);return}const ad:FairAd={id:crypto.randomUUID(),category:draft.category,title:draft.title.trim(),description:draft.description.trim(),image:draft.image,location:draft.location.trim(),contact:draft.contact.trim(),href:normalizedHref(draft.href),bid:currentBid,accent:draft.accent,autoBid:draft.bidMode==="auto",maxBid:draft.bidMode==="auto"?draft.maxBid:undefined};try{localStorage.setItem(fairAdsStorageKey,JSON.stringify([ad,...customAds]));localStorage.setItem(fairBalanceStorageKey,String(balance-currentBid));window.dispatchEvent(new Event("na-ui-gyeol:fair-ads"));window.dispatchEvent(new Event("na-ui-gyeol:fair-balance"));setMessage(`광고가 시작됐습니다. 오늘 입찰가 ${currentBid.toLocaleString()}원이 차감됐어요.`);setDraft(emptyDraft);}catch{setMessage("브라우저 저장 공간이 부족합니다. 더 작은 이미지를 사용해 주세요.");}};
+  return <div className={styles.page}><SiteHeader/><main>
+    <div className={styles.topline}><Link href="/online-fair"><ArrowLeft aria-hidden="true"/>박람회로 돌아가기</Link><p>ADVERTISER CONSOLE</p></div>
+    <section className={styles.heading}><div><p className={styles.eyebrow}>ONLINE FAIR ADS</p><h1>광고 관리</h1><span>소재를 만들고 예산 한도 안에서 노출 순위를 정하세요.</span></div><div className={styles.balance}><span><WalletCards aria-hidden="true"/>현재 잔액</span><strong>{balance.toLocaleString("ko-KR",{minimumFractionDigits:2,maximumFractionDigits:2})} <small>KRW</small></strong><button type="button" onClick={()=>setPaymentOpen(true)}>잔액 추가</button></div></section>
+    <section className={styles.mechanic}><div><strong>모든 광고 시작가</strong><p>카테고리와 관계없이 하루 <b>{baseBid.toLocaleString()}원</b>부터 시작합니다.</p></div><div><strong>입찰 단위</strong><p>더 높은 순위를 원하면 경쟁 광고보다 <b>{bidStep.toLocaleString()}원</b> 높게 입찰합니다.</p></div><div><strong>자동 입찰</strong><p>설정한 일일 한도를 넘지 않는 범위에서 필요한 만큼만 올립니다.</p></div></section>
+    <form className={styles.workspace} onSubmit={event=>{void fetch("/api/telemetry",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({event:"ad_manager_signup_attempt",source:"ad_manager",path:"/online-fair/manage",metadata:{category:draft.category,bidMode:draft.bidMode}}),keepalive:true});publish(event)}}>
+      <div className={styles.formPanel}><div className={styles.sectionTitle}><span>01</span><div><h2>광고 소재</h2><p>박람회 카드에 표시할 정보를 입력하세요.</p></div></div>
+        <label className={styles.upload}>{draft.image?<span style={{backgroundImage:`url(${draft.image})`}}/>:<ImagePlus aria-hidden="true"/>}<input type="file" accept="image/*" onChange={upload}/><b>{draft.image?"대표 이미지 변경":"대표 이미지 업로드"}</b><small>JPG, PNG · 자동으로 720 × 504에 맞춰져요</small></label>
+        <label>광고 제목<input value={draft.title} maxLength={30} onChange={event=>update("title",event.target.value)} placeholder="업체 또는 서비스 이름"/></label>
+        <label>짧은 소개<textarea value={draft.description} maxLength={100} rows={3} onChange={event=>update("description",event.target.value)} placeholder="예비부부에게 전할 핵심을 100자 안으로 소개해 주세요."/><small>{draft.description.length}/100</small></label>
+        <div className={styles.twoColumns}><label>지역 또는 서비스 범위<input value={draft.location} onChange={event=>update("location",event.target.value)} placeholder="서울 성수 · 전국 배송"/></label><label>버튼 문구<input value={draft.contact} maxLength={16} onChange={event=>update("contact",event.target.value)} placeholder="상담 신청"/></label></div>
+        <label>연결 링크<input value={draft.href} onChange={event=>update("href",event.target.value)} placeholder="웹사이트, SNS, mailto:, tel:, sms:"/></label>
+        <fieldset><legend>카드 포인트 색상</legend><div className={styles.swatches}>{(["coral","sage","ink"] as const).map(color=><button type="button" className={`${styles[color]} ${draft.accent===color?styles.selected:""}`} aria-label={`${color} 색상`} aria-pressed={draft.accent===color} onClick={()=>update("accent",color)} key={color}/>)}</div></fieldset>
+      </div>
+      <div className={styles.bidPanel}><div className={styles.sectionTitle}><span>02</span><div><h2>카테고리와 입찰</h2><p>높은 입찰가는 위쪽 줄에 노출됩니다.</p></div></div>
+        <label>카테고리<select value={draft.category} onChange={event=>changeCategory(event.target.value as FairCategory)}>{categories.map(category=><option value={category} key={category}>{category}</option>)}</select></label>
+        <fieldset><legend>입찰 방식</legend><div className={styles.segmented}><button type="button" aria-pressed={draft.bidMode==="auto"} onClick={()=>update("bidMode","auto")}>자동 입찰</button><button type="button" aria-pressed={draft.bidMode==="fixed"} onClick={()=>update("bidMode","fixed")}>직접 입찰</button></div></fieldset>
+        {draft.bidMode==="auto"?<label>일일 입찰 상한<input type="number" min={ask} step={bidStep} value={draft.maxBid} onChange={event=>update("maxBid",Number(event.target.value))}/><small>현재 자동 입찰 예상가 {autoPrice.toLocaleString()}원</small></label>:<label>일일 입찰가<input type="number" min={ask} step={bidStep} value={draft.bid} onChange={event=>update("bid",Number(event.target.value))}/><small>모든 카테고리 최소 {ask.toLocaleString()}원</small></label>}
+        <div className={styles.ladder}><div><span>현재 순위</span><strong>{competitors.filter(ad=>ad.bid>currentBid).length+1}위 예상</strong></div>{competitors.slice(0,3).map((ad,index)=><p key={ad.id}><span>#{index+1} {ad.title}</span><b>{ad.bid.toLocaleString()}원</b></p>)}<p className={styles.yours}><span>내 광고 예상</span><b>{currentBid.toLocaleString()}원/일</b></p></div>
+        <div className={`${styles.preview} ${styles[draft.accent]}`}><div style={draft.image?{backgroundImage:`url(${draft.image})`}:undefined} role={draft.image?"img":undefined} aria-label={draft.image?`${draft.title||"광고"} 대표 이미지`:undefined}>{!draft.image&&<ImagePlus aria-hidden="true"/>}<span>{draft.category}</span></div><small>{draft.location||"서비스 지역"}</small><h3>{draft.title||"광고 제목"}</h3><p>{draft.description||"짧은 소개가 이곳에 표시됩니다."}</p><button type="button">{draft.contact||"자세히 보기"}<ArrowUpRight aria-hidden="true"/></button></div>
+        {message&&<p className={styles.message} role="status">{message}</p>}<button className={styles.publish} type="submit">{currentBid.toLocaleString()}원으로 광고 시작</button><small className={styles.disclaimer}>등록 시 오늘의 입찰가가 한 번 차감됩니다. 데모 데이터는 이 브라우저에만 저장됩니다.</small>
+      </div>
+    </form>
+  </main><PaymentModal open={paymentOpen} mode="balance" onClose={()=>setPaymentOpen(false)} onBalanceAdded={addBalance}/></div>;
+}

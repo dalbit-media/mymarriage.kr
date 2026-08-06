@@ -1,0 +1,46 @@
+export const categories=["웨딩홀","스튜디오","드레스","메이크업","웨딩 플래너","예물·선물","케이터링","허니문","청첩장","웨딩 음악","사회·공연","플라워·장식","사진·영상","한복","웨딩 케이크","답례품","웨딩 차량","예식 행정"] as const;
+export type FairCategory=(typeof categories)[number];
+export type FairAd={
+  id:string; category:FairCategory; title:string; description:string; image:string;
+  location:string; contact:string; href:string; bid:number; accent:"coral"|"sage"|"ink";
+  autoBid?:boolean; maxBid?:number; imageFit?:"cover"|"contain";
+};
+
+export const fairAdsStorageKey="na-ui-gyeol-fair-ads";
+export const fairBalanceStorageKey="na-ui-gyeol-fair-balance";
+export const baseBid=1000;
+export const bidStep=500;
+
+export const seedAds:FairAd[]=[
+  {id:"public-seoul-wedding",category:"웨딩홀",title:"서울시 더 아름다운 결혼식",description:"서울시 공공예식장 67곳의 위치, 비용, 수용 인원과 신청 정보를 확인하세요.",image:"https://wedding.seoulwomen.or.kr/app/uploads/2024/06/og_image.png",location:"서울 전역",contact:"예식장 찾기",href:"https://wedding.seoulwomen.or.kr/facilities",bid:28500,accent:"sage"},
+  {id:"public-seoul-wedding-guide",category:"웨딩홀",title:"서울시 공공예식장 이용 안내",description:"서울시 공공예식의 지원 내용, 신청 대상과 진행 절차를 안내합니다.",image:"https://wedding.seoulwomen.or.kr/app/uploads/2026/04/더아결-메인-scaled.png",location:"서울 전역",contact:"이용 안내",href:"https://wedding.seoulwomen.or.kr/intro",bid:24500,accent:"ink"},
+  {id:"public-gangdong-art-center",category:"웨딩홀",title:"강동아트센터 잔디마당",description:"공원형 야외 예식이 가능한 강동구 공공예식장의 일정과 시설 정보입니다.",image:"https://wedding.seoulwomen.or.kr/app/uploads/2026/05/현장사진1-scaled.jpg",location:"서울 강동구",contact:"시설 정보",href:"https://wedding.seoulwomen.or.kr/facilities/8120",bid:19000,accent:"coral"},
+  {id:"public-literature-house",category:"웨딩홀",title:"문학의 집 서울 산림문학관",description:"남산의 야외정원에서 진행하는 소규모 공공예식장 정보를 확인하세요.",image:"https://wedding.seoulwomen.or.kr/app/uploads/2026/05/KakaoTalk_20260507_132011162.png",location:"서울 중구",contact:"시설 정보",href:"https://wedding.seoulwomen.or.kr/facilities/8080",bid:16500,accent:"sage"},
+  {id:"public-seoul-forest",category:"웨딩홀",title:"서울숲 포플러정원",description:"서울숲 정원에서 진행하는 야외 공공예식의 일정과 이용 조건을 안내합니다.",image:"https://wedding.seoulwomen.or.kr/app/uploads/2026/02/KakaoTalk_20260629_132237743_01-scaled.jpg",location:"서울 성동구",contact:"시설 정보",href:"https://wedding.seoulwomen.or.kr/facilities/6411",bid:17800,accent:"ink"},
+  {id:"public-yongsan-family-park",category:"웨딩홀",title:"용산가족공원 연못광장",description:"연못과 공원을 배경으로 한 야외 공공예식의 비용과 신청 정보를 확인하세요.",image:"https://wedding.seoulwomen.or.kr/app/uploads/2025/07/3.jpg",location:"서울 용산구",contact:"시설 정보",href:"https://wedding.seoulwomen.or.kr/facilities/4187",bid:14800,accent:"coral"},
+  {id:"public-world-cup-park",category:"웨딩홀",title:"월드컵공원 평화잔디광장",description:"넓은 잔디광장에서 진행하는 야외 공공예식의 일정과 수용 인원 안내입니다.",image:"https://wedding.seoulwomen.or.kr/app/uploads/2025/06/월드컵공원-평화잔디광장-2-scaled.jpg",location:"서울 마포구",contact:"시설 정보",href:"https://wedding.seoulwomen.or.kr/facilities/3480",bid:15500,accent:"coral"},
+  {id:"public-ansan-lawn",category:"웨딩홀",title:"서대문 안산 잔디마당",description:"50명 이하의 작은 야외 결혼식을 위한 무료 공공예식장 정보입니다.",image:"https://wedding.seoulwomen.or.kr/app/uploads/2025/06/30.서대문안산잔디마당.png",location:"서울 서대문구",contact:"시설 정보",href:"https://wedding.seoulwomen.or.kr/facilities/3203",bid:12800,accent:"sage"},
+  {id:"public-seoul-education-hall",category:"웨딩홀",title:"서울교육대학교 그랜드홀",description:"대학교 실내 공간에서 진행하는 공공예식의 대관료와 시설 정보를 제공합니다.",image:"https://wedding.seoulwomen.or.kr/app/uploads/2025/06/서울교대-그랜드홀-1024x400.png",location:"서울 서초구",contact:"시설 정보",href:"https://wedding.seoulwomen.or.kr/facilities/3224",bid:22000,accent:"sage"},
+  {id:"public-hannam-wedding-garden",category:"웨딩홀",title:"남산 한남 웨딩가든",description:"남산을 배경으로 한 야외 정원 결혼식의 일정과 이용 조건을 확인하세요.",image:"https://wedding.seoulwomen.or.kr/app/uploads/2025/06/남산-한남-웨딩가든-scaled.jpg",location:"서울 용산구",contact:"시설 정보",href:"https://wedding.seoulwomen.or.kr/facilities/3191",bid:18000,accent:"ink"},
+  {id:"public-wedding-map",category:"웨딩홀",title:"전국 공공예식장 지도",description:"공유누리에서 전국 공공예식장의 위치와 대관 정보를 지도로 찾아보세요.",image:"https://wedding.seoulwomen.or.kr/app/uploads/2024/06/og_image.png",location:"대한민국 전역",contact:"예식장 지도",href:"https://www.eshare.go.kr/UserPortal/Upd/UpdWeddingHallSvcMap/index.do",bid:12000,accent:"coral"},
+  {id:"public-wedding-search",category:"웨딩홀",title:"공유누리 결혼식장 통합검색",description:"정부와 공공기관이 개방한 결혼식장과 연회장 대관 정보를 검색합니다.",image:"https://wedding.seoulwomen.or.kr/app/uploads/2024/11/Y1_00247-scaled.jpg",location:"대한민국 전역",contact:"통합 검색",href:"https://www.eshare.go.kr/UserPortal/adv/unifdSearch/UnifiedSearchMainView.do?searchWrd=%EA%B2%B0%ED%98%BC%EC%8B%9D%EC%9E%A5",bid:17500,accent:"sage"},
+  {id:"public-national-museum-wedding",category:"웨딩홀",title:"국립중앙박물관 전통마당",description:"공유누리에서 전통마당 공공예식의 예약 일정과 이용 조건을 확인하세요.",image:"https://www.eshare.go.kr/UserPortal/Upv/203203/fileDetail.do?file_sn=1&thumb_yn=Y",location:"서울 용산구",contact:"대관 정보",href:"https://www.eshare.go.kr/UserPortal/Upv/UprResrcFacl/index.do?rsrc_no=FI05L2819628",bid:20500,accent:"ink"},
+  {id:"regional-incheon-match-wedding",category:"웨딩홀",title:"인천 i+ 맺어드림",description:"인천시가 공공시설 대관과 예식 비용을 지원하는 공공결혼 사업 안내입니다.",image:"https://images.pexels.com/photos/1779491/pexels-photo-1779491.jpeg?auto=compress&cs=tinysrgb&w=900",location:"인천광역시",contact:"사업 안내",href:"https://www.incheon.go.kr/mayor_9/MA05010000/view?repSeq=DOM_0000000013263289",bid:9500,accent:"coral"},
+  {id:"public-wedding-faq",category:"웨딩 플래너",title:"공공예식장 신청 FAQ",description:"서울시 공공예식장 예약과 결혼식 준비에 관한 자주 묻는 질문을 확인하세요.",image:"https://wedding.seoulwomen.or.kr/app/uploads/2024/06/og_image.png",location:"서울 전역",contact:"질문과 답변",href:"https://wedding.seoulwomen.or.kr/notice/908",bid:13000,accent:"ink"},
+  {id:"public-family-seoul-class",category:"웨딩 플래너",title:"서울가족학교 예비부부교실",description:"서울 각 자치구에서 모집 중인 예비부부 교육 일정과 신청 정보를 모아봅니다.",image:"https://familyseoul.or.kr/sites/default/files/styles/school_image/public/school/9%EC%9B%94%20%EC%98%88%EB%B9%84%EB%B6%80%EB%B6%80%EA%B5%90%EC%8B%A4%201_3.jpg?itok=aoeWN4zj",location:"서울 25개 자치구",contact:"교육 찾기",href:"https://familyseoul.or.kr/family-service/familyschool-couple-class",bid:14200,accent:"coral"},
+  {id:"public-gwanak-couple-class",category:"웨딩 플래너",title:"관악구 예비부부교실",description:"결혼을 앞두거나 관심 있는 커플을 위한 관악구 가족센터 교육입니다.",image:"https://familyseoul.or.kr/sites/default/files/school/9%EC%9B%94%20%EC%98%88%EB%B9%84%EB%B6%80%EB%B6%80%EA%B5%90%EC%8B%A4%201_3.jpg",location:"서울 관악구",contact:"신청 정보",href:"https://familyseoul.or.kr/node/30961",bid:16500,accent:"sage"},
+  {id:"public-junggu-couple-class",category:"웨딩 플래너",title:"서울중구 예비부부교실",description:"예비부부가 관계와 결혼생활을 함께 준비하는 중구 가족센터 프로그램입니다.",image:"https://familyseoul.or.kr/sites/default/files/school/9%EC%9B%94%20%EC%98%88%EB%B9%84%EB%B6%80%EB%B6%80%EA%B5%90%EC%8B%A4%20%ED%99%8D%EB%B3%B4%EC%A7%80%20%ED%91%9C%EC%A7%80.png",location:"서울 중구",contact:"신청 정보",href:"https://familyseoul.or.kr/node/30888",bid:12800,accent:"coral"},
+  {id:"regional-seoul-marriage-support",category:"웨딩 플래너",title:"서울 신혼부부 결혼·살림비 지원",description:"서울시 신혼부부의 결혼 준비와 살림 비용 지원 대상과 신청 내용을 안내합니다.",image:"https://mediahub.seoul.go.kr/uploads/mediahub/2025/10/EMustcdLHvbSaReOuWhludZgfdbeAOEH.jpg?ver=1.0",location:"서울특별시",contact:"지원 내용",href:"https://mediahub.seoul.go.kr/archives/2015794",bid:19500,accent:"ink"},
+  {id:"public-eunpyeong-couple-class",category:"웨딩 플래너",title:"은평구 결혼은 처음이라",description:"결혼을 준비 중인 커플을 위한 은평구 가족센터 예비부부교실입니다.",image:"https://familyseoul.or.kr/sites/default/files/school/%EC%98%88%EB%B9%84%EB%B6%80%EB%B6%80%EA%B5%90%EC%8B%A4%20%ED%99%8D%EB%B3%B4.png",location:"서울 은평구",contact:"신청 정보",href:"https://familyseoul.or.kr/node/30955",bid:11500,accent:"coral"},
+  {id:"public-seocho-couple-class",category:"웨딩 플래너",title:"서초구 우리의 공간수업",description:"예비부부와 신혼부부가 함께 생활 공간과 관계를 설계하는 교육입니다.",image:"https://familyseoul.or.kr/sites/default/files/school/%EC%9A%B0%EB%A6%AC%EC%9D%98%20%EA%B3%B5%EA%B0%84%EC%88%98%EC%97%85.jpg",location:"서울 서초구",contact:"신청 정보",href:"https://familyseoul.or.kr/node/30402",bid:9800,accent:"coral"},
+  {id:"private-weddingbook",category:"웨딩 플래너",title:"웨딩북",description:"웨딩홀과 스튜디오·드레스·메이크업 정보를 비교하고 결혼 준비를 관리하는 민간 플랫폼입니다.",image:"https://d31gm4xoou1wz2.cloudfront.net/web/_public/images/logo/logo-wb-thumb.jpg",location:"전국 온라인",contact:"결혼 준비",href:"https://www.weddingbook.com/",bid:8200,accent:"sage",imageFit:"contain"},
+  {id:"private-iwedding",category:"웨딩 플래너",title:"아이웨딩",description:"웨딩홀과 웨딩 상품 정보를 탐색하고 견적을 비교할 수 있는 민간 결혼 준비 플랫폼입니다.",image:"https://www.iwedding.co.kr/images/iwedding.png",location:"전국 온라인",contact:"웨딩 정보",href:"https://www.iwedding.co.kr/",bid:10500,accent:"ink",imageFit:"contain"},
+  {id:"public-family-registration",category:"예식 행정",title:"대한민국 법원 전자가족관계등록",description:"혼인신고 절차와 가족관계등록 제도, 증명서 발급 정보를 확인하세요.",image:"https://images.pexels.com/photos/7652508/pexels-photo-7652508.jpeg?auto=compress&cs=tinysrgb&w=900",location:"전국 온라인",contact:"혼인 행정 안내",href:"https://efamily.scourt.go.kr/",bid:6800,accent:"sage"},
+];
+
+export function minimumBid(){return baseBid;}
+export function effectiveBid(ad:FairAd,allAds:FairAd[]){
+  if(!ad.autoBid||!ad.maxBid)return ad.bid;
+  const highestCompetitor=allAds.filter(candidate=>candidate.id!==ad.id&&candidate.category===ad.category).reduce((highest,candidate)=>Math.max(highest,candidate.bid),0);
+  return Math.min(ad.maxBid,Math.max(baseBid,highestCompetitor+bidStep));
+}
