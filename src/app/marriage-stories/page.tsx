@@ -3,6 +3,8 @@ import { ArrowUpRight } from "lucide-react";
 import Link from "next/link";
 import SiteHeader from "../site-header";
 import { getSiteUrl } from "../site-config";
+import { socialMetadata } from "../social-preview";
+import ShareButton from "../share-button";
 import { getStage, stories, storyStages } from "./stories-data";
 import styles from "./stories.module.css";
 
@@ -11,15 +13,12 @@ export const metadata: Metadata = {
   description: "인연 찾기, 연애, 결혼 준비, 상견례, 결혼식, 신혼여행과 신혼생활까지 한국 커플을 위한 현실적인 결혼 가이드 20편을 만나보세요.",
   keywords: ["결혼", "결혼 준비", "연애", "소개팅", "상견례", "결혼식", "신혼생활", "부부관계"],
   alternates: { canonical: "/marriage-stories" },
-  openGraph: {
+  ...socialMetadata({
     title: "결혼 이야기 | 나의결혼",
     description: "좋은 만남에서 오래 함께 사는 법까지, 결혼의 모든 단계를 위한 현실적인 이야기.",
-    type: "website",
-    locale: "ko_KR",
-    url: "/marriage-stories",
-    images: [{ url: stories[0].image, alt: stories[0].imageAlt }],
-  },
-  twitter: { card: "summary_large_image", title: "결혼 이야기 | 나의결혼", description: "좋은 만남에서 오래 함께 사는 법까지, 결혼의 모든 단계를 위한 현실적인 이야기.", images: [stories[0].image] },
+    path: "/marriage-stories",
+    imagePath: "/marriage-stories/opengraph-image",
+  }),
 };
 
 export default function MarriageStoriesPage() {
@@ -49,6 +48,7 @@ export default function MarriageStoriesPage() {
         <div><p className={styles.eyebrow}>MARRIAGE STORIES</p><h1>결혼 이야기</h1></div>
         <div className={styles.heroCopy}><p>좋은 사람을 찾는 순간부터 오래 함께 사는 날들까지. 결혼의 선택 앞에서 실제로 도움이 되는 질문과 대화를 단계별로 담았습니다.</p><strong>10개의 단계 · {stories.length}개의 깊이 있는 이야기</strong></div>
       </section>
+      <div className={styles.collectionShare}><ShareButton title="결혼 이야기 | 나의결혼" description="좋은 만남에서 오래 함께 사는 법까지, 결혼의 모든 단계를 위한 현실적인 이야기." path="/marriage-stories" image="/marriage-stories/opengraph-image" label="이야기 공유하기" /></div>
       <nav className={styles.stageNav} aria-label="결혼 단계별 이야기">
         {storyStages.map((stage, index) => <a href={`#${stage.id}`} key={stage.id}>{String(index + 1).padStart(2, "0")} {stage.label}</a>)}
       </nav>

@@ -7,6 +7,7 @@ import ScrollToTop from "./scroll-to-top";
 import SiteFooter from "./site-footer";
 import { getSiteUrl, company, siteDescription, siteName } from "./site-config";
 import { getRuntimeSetting } from "../lib/runtime-settings";
+import { socialMetadata } from "./social-preview";
 
 const notoSansKr = Noto_Sans_KR({
   variable: "--font-sans",
@@ -18,8 +19,6 @@ const gowunBatang = Gowun_Batang({
   weight: ["400", "700"],
   subsets: ["latin"],
 });
-
-const socialImage="https://images.pexels.com/photos/14348498/pexels-photo-14348498.jpeg?auto=compress&cs=tinysrgb&w=1200&h=630&fit=crop";
 
 export async function generateMetadata(): Promise<Metadata> {
   const siteUrl = getSiteUrl();
@@ -35,8 +34,7 @@ export async function generateMetadata(): Promise<Metadata> {
     keywords: ["결혼", "결혼정보회사", "결혼 매칭", "C2C 매칭", "소개팅", "배우자 찾기", "온라인 결혼정보"],
     icons: { icon: [{ url: "/brand-mark.svg", type: "image/svg+xml" }], apple: [{ url: "/apple-icon.png", sizes: "180x180", type: "image/png" }] },
     alternates: { canonical: "/" },
-    openGraph: { title: `${siteName} | 합리적인 C2C 결혼 매칭`, description: siteDescription, type: "website", locale: "ko_KR", url: siteUrl, siteName, images:[{url:socialImage,width:1200,height:630,alt:"나의결혼 C2C 결혼 매칭"}] },
-    twitter: { card: "summary_large_image", title: `${siteName} | 합리적인 C2C 결혼 매칭`, description: siteDescription, images:[socialImage] },
+    ...socialMetadata({ title: `${siteName} | 합리적인 C2C 결혼 매칭`, description: siteDescription, path: "/" }),
     robots: { index: true, follow: true, googleBot: { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1, "max-video-preview": -1 } },
     verification: { google: getRuntimeSetting("GOOGLE_SITE_VERIFICATION").trim() || undefined },
     formatDetection: { email: false, address: false, telephone: false },

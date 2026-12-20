@@ -40,20 +40,20 @@ export function getProviderSettings(provider: SocialProvider): ProviderSettings 
   return { clientId, clientSecret, authorizationUrl: "https://appleid.apple.com/auth/authorize", tokenUrl: "https://appleid.apple.com/auth/token", scope: "name email" };
 }
 
-export function createOAuthContext(provider: SocialProvider) {
+export function createOAuthContext(provider: SocialProvider, partnerSignup = false) {
   const state = randomBytes(24).toString("base64url");
   const verifier = randomBytes(48).toString("base64url");
   const challenge = createHash("sha256").update(verifier).digest("base64url");
-  const value = Buffer.from(JSON.stringify({ provider, state, verifier })).toString("base64url");
+  const value = Buffer.from(JSON.stringify({ provider, state, verifier, partnerSignup })).toString("base64url");
   return { state, verifier, challenge, value };
 }
 
 export function readOAuthContext(value: string | undefined) {
   if (!value) return null;
   try {
-    const parsed = JSON.parse(Buffer.from(value, "base64url").toString()) as { provider?: unknown; state?: unknown; verifier?: unknown };
-    if (typeof parsed.provider !== "string" || !isSocialProvider(parsed.provider) || typeof parsed.state !== "string" || typeof parsed.verifier !== "string") return null;
-    return { provider: parsed.provider, state: parsed.state, verifier: parsed.verifier };
+    const parsed = JSON.parse(Buffer.from(value, "base64url").toString()) as { provider?: unknown; state?: unknown; verifier?: unknown; partnerSignup?: unknown };
+    if (typeof parsed.provider !== "string" || !isSocialProvider(parsed.provider) || typeof parsed.state !== "string" || typeof parsed.verifier !== "string" || parsed.partnerSignup !== undefined && typeof parsed.partnerSignup !== "boolean") return null;
+    return { provider: parsed.provider, state: parsed.state, verifier: parsed.verifier, partnerSignup: parsed.partnerSignup === true };
   } catch { return null; }
 }
 

@@ -34,7 +34,7 @@ function PartnerDashboard({ userId }: { userId: string }) {
       (SELECT COALESCE(SUM(amount), 0) FROM partner_commissions WHERE partner_user_id = ? AND status = 'pending' AND reversed_at IS NULL) AS pending_commission,
       (SELECT COALESCE(SUM(amount), 0) FROM partner_commissions WHERE partner_user_id = ? AND status = 'paid' AND reversed_at IS NULL) AS paid_commission
   `).get(userId, userId, userId, userId, userId) as PartnerSummary;
-  const partner = database.prepare("SELECT code FROM partners WHERE user_id = ?").get(userId) as { code: string } | undefined;
+  const partner = database.prepare("SELECT code, commission_percent FROM partners WHERE user_id = ?").get(userId) as { code: string; commission_percent: number } | undefined;
   const recentReferrals = database.prepare(`
     SELECT
       COALESCE(NULLIF(json_extract(profiles.data, '$.nickname'), ''), '익명 회원') AS nickname,
@@ -62,7 +62,7 @@ function PartnerDashboard({ userId }: { userId: string }) {
   return <main className={styles.main}>
     <header className={styles.heading}>
       <div><p className={styles.eyebrow}>파트너 센터</p><h1>파트너 센터</h1></div>
-      <p>{partner ? <>내 소개 링크 <code>{getSiteUrl()}/r/{partner.code}</code> · </> : <>파트너 계정이 아직 연결되지 않았습니다. <Link href="/partner">파트너 등록</Link> · </>}<Link href="/admin/referrals">소개 고객 관리</Link></p>
+      <p>{partner ? <>내 소개 링크 <code>{getSiteUrl()}/r/{partner.code}</code> · 내 커미션 {partner.commission_percent}% · </> : <>파트너 계정이 아직 연결되지 않았습니다. <Link href="/partner">파트너 등록</Link> · </>}<Link href="/admin/referrals">소개 고객 관리</Link></p>
     </header>
     <section className={styles.metrics} aria-label="파트너 성과 요약">
       {metrics.map((metric) => <Link className={styles.metric} href={metric.href} key={metric.label}>

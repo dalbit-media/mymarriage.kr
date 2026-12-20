@@ -3,24 +3,31 @@ import { NextResponse } from "next/server";
 import { exchangeOAuthCode, getOAuthIdentity, isSocialProvider, oauthCookieName, readOAuthContext, upsertOAuthUser } from "../../../../../../lib/oauth";
 import { createSession } from "../../../../../../lib/session";
 import { referralCookieName } from "../../../../../../lib/referrals";
+import { registerPartner } from "../../../../../../lib/partner-access";
 
 async function completeOAuth(request: Request, providerValue: string, values: URLSearchParams) {
   const origin = new URL(request.url).origin;
   const cookieStore = await cookies();
   const context = readOAuthContext(cookieStore.get(oauthCookieName)?.value);
+  const signupUrl = new URL("/signup", origin);
+  if (context?.partnerSignup) signupUrl.searchParams.set("next", "/partner");
   cookieStore.delete(oauthCookieName);
   const code = values.get("code");
   const state = values.get("state");
-  if (!isSocialProvider(providerValue) || !context || context.provider !== providerValue || !code || !state || state !== context.state) return NextResponse.redirect(`${origin}/signup?error=oauth_invalid`);
+  if (!isSocialProvider(providerValue) || !context || context.provider !== providerValue || !code || !state || state !== context.state) { signupUrl.searchParams.set("error", "oauth_invalid"); return NextResponse.redirect(signupUrl); }
   try {
     const redirectUri = `${origin}/api/auth/oauth/${providerValue}/callback`;
     const tokens = await exchangeOAuthCode(providerValue, code, state, context.verifier, redirectUri);
     const identity = await getOAuthIdentity(providerValue, tokens);
-    await createSession(upsertOAuthUser(providerValue, identity.accountId, identity.email, cookieStore.get(referralCookieName)?.value));
+    const userId = upsertOAuthUser(providerValue, identity.accountId, identity.email, cookieStore.get(referralCookieName)?.value);
+    await createSession(userId);
+    if (context.partnerSignup) registerPartner(userId);
     cookieStore.delete(referralCookieName);
-    return NextResponse.redirect(`${origin}/profile`);
-  } catch {
-    return NextResponse.redirect(`${origin}/signup?error=oauth_failed`);
+    return NextResponse.redirect(`${origin}${context.partnerSignup ? "/admin" : "/profile"}`);
+  } catch (error) {
+    console.error("Could not complete OAuth sign-in", error);
+    signupUrl.searchParams.set("error", "oauth_failed");
+    return NextResponse.redirect(signupUrl);
   }
 }
 

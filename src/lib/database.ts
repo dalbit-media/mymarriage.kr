@@ -18,7 +18,7 @@ declare global {
   var matchmakerDatabaseSchemaVersion: number | undefined;
 }
 
-const databaseSchemaVersion = 10;
+const databaseSchemaVersion = 11;
 
 function initializeDatabase(database: DatabaseSync) {
   database.exec(`
@@ -81,6 +81,7 @@ function initializeDatabase(database: DatabaseSync) {
     CREATE TABLE IF NOT EXISTS partners (
       user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
       code TEXT NOT NULL UNIQUE,
+      commission_percent INTEGER NOT NULL DEFAULT 10 CHECK (commission_percent BETWEEN 10 AND 100 AND typeof(commission_percent) = 'integer'),
       created_at TEXT NOT NULL
     );
     CREATE TABLE IF NOT EXISTS referral_visits (
@@ -333,6 +334,8 @@ function initializeDatabase(database: DatabaseSync) {
       throw error;
     }
   }
+  const partnerColumns = database.prepare("PRAGMA table_info(partners)").all() as { name: string }[];
+  if (!partnerColumns.some(({ name }) => name === "commission_percent")) database.exec("ALTER TABLE partners ADD COLUMN commission_percent INTEGER NOT NULL DEFAULT 10 CHECK (commission_percent BETWEEN 10 AND 100 AND typeof(commission_percent) = 'integer')");
   const commissionColumns = database.prepare("PRAGMA table_info(partner_commissions)").all() as { name: string }[];
   if (!commissionColumns.some(({ name }) => name === "status")) database.exec("ALTER TABLE partner_commissions ADD COLUMN status TEXT NOT NULL DEFAULT 'pending'");
   if (!commissionColumns.some(({ name }) => name === "payout_id")) database.exec("ALTER TABLE partner_commissions ADD COLUMN payout_id TEXT REFERENCES commission_payouts(id) ON DELETE SET NULL");

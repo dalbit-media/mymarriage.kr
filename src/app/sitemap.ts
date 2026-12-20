@@ -10,6 +10,7 @@ export default function sitemap():MetadataRoute.Sitemap {
     { url: `${siteUrl}/marriage-stories`, lastModified: latestStoryUpdate, changeFrequency: "weekly", priority: .9 },
     { url: `${siteUrl}/online-fair`, lastModified: "2026-08-06", changeFrequency: "weekly", priority: .8 },
     { url: `${siteUrl}/ir`, lastModified: "2026-12-19", changeFrequency: "monthly", priority: .6 },
+    { url: `${siteUrl}/partner`, lastModified: "2026-12-20", changeFrequency: "monthly", priority: .7 },
   ];
   return [...corePages, ...stories.map((story) => ({
     url: `${siteUrl}/marriage-stories/${story.slug}`,

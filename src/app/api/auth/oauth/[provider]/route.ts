@@ -5,10 +5,13 @@ import { createOAuthContext, getProviderSettings, isSocialProvider, oauthCookieN
 export async function GET(request: Request, { params }: { params: Promise<{ provider: string }> }) {
   const { provider } = await params;
   const origin = new URL(request.url).origin;
-  if (!isSocialProvider(provider)) return NextResponse.redirect(`${origin}/signup?error=provider_unknown`);
+  const partnerSignup = new URL(request.url).searchParams.get("next") === "/partner";
+  const signupUrl = new URL("/signup", origin);
+  if (partnerSignup) signupUrl.searchParams.set("next", "/partner");
+  if (!isSocialProvider(provider)) { signupUrl.searchParams.set("error", "provider_unknown"); return NextResponse.redirect(signupUrl); }
   const settings = getProviderSettings(provider);
-  if (!settings) return NextResponse.redirect(`${origin}/signup?error=provider_unavailable&provider=${provider}`);
-  const context = createOAuthContext(provider);
+  if (!settings) { signupUrl.searchParams.set("error", "provider_unavailable"); signupUrl.searchParams.set("provider", provider); return NextResponse.redirect(signupUrl); }
+  const context = createOAuthContext(provider, partnerSignup);
   const redirectUri = `${origin}/api/auth/oauth/${provider}/callback`;
   const authorization = new URL(settings.authorizationUrl);
   authorization.searchParams.set("client_id", settings.clientId);

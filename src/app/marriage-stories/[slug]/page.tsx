@@ -4,7 +4,8 @@ import { notFound } from "next/navigation";
 import Link from "next/link";
 import SiteHeader from "../../site-header";
 import { getSiteUrl, siteName } from "../../site-config";
-import ShareButton from "../share-button";
+import { socialMetadata } from "../../social-preview";
+import ShareButton from "../../share-button";
 import StoryEngagement from "../story-engagement";
 import { getFollowUpFaqs } from "../story-follow-up-faqs";
 import { getStoryGuide } from "../story-guides";
@@ -22,25 +23,22 @@ export async function generateMetadata({ params }:PageProps<"/marriage-stories/[
   const story = getStory(slug);
   if (!story) return {};
   const url = `/marriage-stories/${story.slug}`;
+  const social = socialMetadata({ title: story.title, description: story.description, path: url, imagePath: `${url}/opengraph-image` });
   return {
     title: `${story.title} | 결혼 이야기`,
     description: story.description,
     keywords: story.keywords,
     authors: [{ name: `${siteName} 편집팀` }],
     alternates: { canonical: url },
+    ...social,
     openGraph: {
-      title: story.title,
-      description: story.description,
+      ...social.openGraph,
       type: "article",
-      locale: "ko_KR",
-      url,
       publishedTime: story.publishedAt,
       modifiedTime: story.updatedAt,
       section: getStage(story.stage).label,
       tags: story.keywords,
-      images: [{ url: story.image, alt: story.imageAlt }],
     },
-    twitter: { card: "summary_large_image", title: story.title, description: story.description, images: [story.image] },
   };
 }
 
@@ -110,7 +108,7 @@ export default async function StoryPage({ params }:PageProps<"/marriage-stories/
           {guide&&<section className={styles.guide}><header><span>IN-DEPTH GUIDE</span><h2>{guide.title}</h2><p>{guide.intro}</p></header><ol>{guide.items.map((item)=><li key={item.heading}><h3>{item.heading}</h3><p>{item.body}</p></li>)}</ol><p className={styles.guideClosing}>{guide.closing}</p></section>}
           <section className={styles.checklist}><h2>바로 확인할 체크리스트</h2><ul>{story.checklist.map((item) => <li key={item}>{item}</li>)}</ul></section>
           <section className={styles.faq}><h2>자주 묻는 질문 {faqs.length}가지</h2>{faqs.map((faq) => <div className={styles.faqItem} key={faq.question}><h3>{faq.question}</h3><p>{faq.answer}</p></div>)}</section>
-          <ShareButton title={story.title} description={story.description} />
+          <ShareButton title={story.title} description={story.description} path={`/marriage-stories/${story.slug}`} image={`/marriage-stories/${story.slug}/opengraph-image`} label="이 글 공유하기" />
           <StoryEngagement slug={story.slug} />
         </article>
         <aside className={styles.aside}>

@@ -109,7 +109,9 @@ export async function POST(request: Request) {
         ON CONFLICT(user_id) DO UPDATE SET expires_at = excluded.expires_at, updated_at = excluded.updated_at
       `).run(user.id, expiresAt, nowIso);
       if (order.partner_user_id) {
-        const commission = Math.floor(order.amount * partnerCommissionRate);
+        const partner = database.prepare("SELECT commission_percent FROM partners WHERE user_id = ?").get(order.partner_user_id) as { commission_percent: number } | undefined;
+        if (!partner || !Number.isSafeInteger(partner.commission_percent) || partner.commission_percent < partnerCommissionRate * 100 || partner.commission_percent > 100) throw new Error("Partner commission rate is invalid");
+        const commission = Math.floor(order.amount * partner.commission_percent / 100);
         database.prepare("INSERT INTO partner_commissions (payment_id, partner_user_id, amount, created_at) VALUES (?, ?, ?, ?)")
           .run(order.id, order.partner_user_id, commission, nowIso);
       }
