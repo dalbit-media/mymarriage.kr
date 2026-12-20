@@ -26,10 +26,19 @@ const getServerCatalogSnapshot = () => "";
 export default function Home() {
   const [paymentOpen, setPaymentOpen] = useState(false);
   const [paymentSource, setPaymentSource] = useState("catalog");
+  const [membershipActive, setMembershipActive] = useState(false);
   const [activeSlide, setActiveSlide] = useState(0);
   const savedCatalogProfile = useSyncExternalStore(subscribeToCatalog,getCatalogSnapshot,getServerCatalogSnapshot);
   let profiles = seedProfiles;
   if(savedCatalogProfile)try{const latest=JSON.parse(savedCatalogProfile) as CatalogProfile;if(latest.image&&latest.registeredAt)profiles=[latest,...seedProfiles].sort((a,b)=>Date.parse(b.registeredAt)-Date.parse(a.registeredAt));}catch{}
+
+  useEffect(() => {
+    void fetch("/api/payments",{cache:"no-store"}).then(async response=>{
+      if(!response.ok)return;
+      const membership=await response.json() as {active:boolean};
+      setMembershipActive(membership.active);
+    }).catch(error=>console.error("Could not load membership status",error));
+  }, []);
 
   useEffect(() => {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
@@ -64,8 +73,8 @@ export default function Home() {
             <p className={styles.eyebrow}>가장 합리적인 결정사</p>
             <h1>나의결혼</h1>
             <h2>좋은 인연을 부담없이 익명으로</h2>
-            <p className={styles.description}>주요 결혼정보회사보다 90% 이상 합리적인 이용료로 시작하세요. 나의결혼은 불필요한 중개를 줄이고 회원과 회원을 직접 연결하는 C2C 매칭으로, 크고 검증된 회원 풀 안에서 가장 잘 맞는 결혼 상대를 찾습니다.</p>
-            <div className={styles.heroActions}><Link className={styles.heroPrimary} href="/profile">무료로 프로필 만들기 <span>→</span></Link><button className={styles.heroSecondary} type="button" onClick={() => document.querySelector("#catalog")?.scrollIntoView({behavior:"smooth"})}>인연 둘러보기</button></div>
+            <p className={styles.description}>주요 결혼정보회사보다 합리적인 이용료로, 회원과 회원이 직접 만나는 C2C 매칭을 경험해 보세요.</p>
+            <div className={styles.heroActions}><Link className={styles.heroPrimary} href="/profile">무료로 익명 프로필 등록 <span>→</span></Link><button className={styles.heroSecondary} type="button" onClick={() => document.querySelector("#catalog")?.scrollIntoView({behavior:"smooth"})}>인연 둘러보기</button></div>
             <div className={styles.trustLine}><span>✓ C2C 직접 매칭</span><span>✓ 검증된 회원 풀</span><span>✓ 90%+ 비용 절감</span></div>
           </div>
           <div className={styles.heroSlider} aria-roledescription="carousel" aria-label="아름다운 웨딩 장면">
@@ -81,11 +90,24 @@ export default function Home() {
         </section>
 
         <section className={styles.catalog} id="catalog">
-          <div className={styles.sectionHeading}><div><p className={styles.eyebrow}>LATEST REGISTERED PROFILES</p><h2>방금 등록된 새로운 인연</h2></div><p>실제 등록 시각이 최신인 프로필부터 보여드려요.<br />멤버십 회원은 전체 사진과 상세 정보를 확인할 수 있습니다.</p></div>
+          <div className={styles.sectionHeading}><div><p className={styles.eyebrow}>LATEST REGISTERED PROFILES</p><h2>방금 등록된 새로운 인연</h2></div><p>익명으로 프로필을 등록하고 인연을 만나보세요.</p></div>
           <div className={styles.profileGrid}>
-            {profiles.map((profile,index) => <ProfileCard key={`${profile.name}-${profile.registeredAt}`} name={profile.name} meta={profile.meta} standout={profile.tags[1]} image={profile.image} emojis={profile.emojis} bio={profile.bio} tags={profile.tags} location={profile.tags[2]} locked badge={index===0?"최신 · 잠금":"잠금"} onAction={()=>openPayment("profile_card")}/>) }
+            {profiles.map(profile => <ProfileCard
+              key={`${profile.name}-${profile.registeredAt}`}
+              name={profile.name}
+              meta={profile.meta}
+              standout={profile.tags[1]}
+              image={profile.image}
+              emojis={profile.emojis}
+              bio={profile.bio}
+              tags={profile.tags}
+              location={profile.tags[2]}
+              href={membershipActive&&profile.id?`/profiles/${profile.id}`:undefined}
+              locked={!membershipActive}
+              onAction={membershipActive?undefined:()=>openPayment("catalog_profile")}
+            />)}
           </div>
-          <button className={styles.catalogCta} type="button" onClick={() => openPayment("catalog_cta")}>전체 프로필 128명 보기 <span>→</span></button>
+          <button className={styles.catalogCta} type="button" disabled={membershipActive} onClick={() => openPayment("catalog_cta")}>{membershipActive?"프로필 열람 가능":"전체 프로필 둘러보기"} <span>→</span></button>
         </section>
 
         <section className={styles.how} id="how"><div><p className={styles.eyebrow}>HOW DIRECT MATCHING WORKS</p><h2>중개는 가볍게,<br />선택은 넓게</h2></div><ol><li><span>01</span><h3>검증된 회원 풀 참여</h3><p>결혼 의지가 분명한 회원이 직접 프로필을 만들고 인증합니다.</p></li><li><span>02</span><h3>C2C로 직접 탐색</h3><p>중개인이 정한 소수 후보가 아닌 더 큰 회원 풀에서 직접 인연을 찾습니다.</p></li><li><span>03</span><h3>서로 선택한 매칭</h3><p>두 사람의 관심이 일치할 때만 안전하게 연결되어 관계를 시작합니다.</p></li></ol></section>

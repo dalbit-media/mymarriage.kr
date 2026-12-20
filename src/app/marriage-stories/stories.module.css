@@ -1,13 +1,13 @@
 .page { min-height: 100vh; background: #fffdf9; }
 .hero { min-height: 440px; display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(280px, .9fr); gap: clamp(42px, 8vw, 120px); align-items: end; padding: clamp(72px, 10vw, 140px) clamp(22px, 7vw, 108px) 72px; border-bottom: 1px solid var(--line); background: radial-gradient(circle at 78% 24%, rgba(215, 109, 85, .13), transparent 25%), linear-gradient(135deg, #fffdf9 0%, #f4f0e9 100%); }
-.eyebrow { margin-bottom: 16px; color: var(--coral); font-size: 11px; font-weight: 700; letter-spacing: 0; text-transform: uppercase; }
+.eyebrow { margin-bottom: 16px; color: var(--coral); font-size: 13px; font-weight: 700; letter-spacing: 0; text-transform: uppercase; }
 .hero h1 { max-width: 760px; font-family: var(--font-serif), serif; font-size: clamp(52px, 8vw, 108px); font-weight: 400; line-height: .98; }
 .heroCopy { max-width: 500px; padding-bottom: 8px; }
 .heroCopy p { color: var(--muted); font-size: clamp(16px, 2vw, 20px); line-height: 1.8; }
 .heroCopy strong { display: block; margin-top: 24px; color: var(--ink); font-family: var(--font-serif), serif; font-size: 20px; }
 .stageNav { padding: 22px clamp(18px, 7vw, 108px); display: flex; gap: 8px; overflow-x: auto; border-bottom: 1px solid var(--line); background: #fff; scrollbar-width: none; }
 .stageNav::-webkit-scrollbar { display: none; }
-.stageNav a { flex: 0 0 auto; padding: 9px 14px; border: 1px solid var(--line); font-size: 12px; transition: color .2s, border-color .2s, background .2s; }
+.stageNav a { flex: 0 0 auto; padding: 9px 14px; border: 1px solid var(--line); font-size: 14px; transition: color .2s, border-color .2s, background .2s; }
 .stageNav a:hover { color: #fff; border-color: var(--coral); background: var(--coral); }
 .content { padding: 32px clamp(18px, 7vw, 108px) 110px; }
 .stage { padding: 68px 0; scroll-margin-top: 80px; border-bottom: 1px solid var(--line); }
@@ -20,17 +20,17 @@
 .storyCard { min-width: 0; display: grid; grid-template-columns: minmax(180px, 42%) 1fr; border: 1px solid var(--line); background: #fff; overflow: hidden; }
 .storyImage { min-height: 270px; background-size: cover; background-position: center; }
 .storyBody { min-width: 0; padding: 28px; display: flex; flex-direction: column; align-items: flex-start; }
-.storyMeta { display: flex; gap: 12px; margin-bottom: 16px; color: var(--sage); font-size: 11px; font-weight: 700; }
+.storyMeta { display: flex; gap: 12px; margin-bottom: 16px; color: var(--sage); font-size: 13px; font-weight: 700; }
 .storyBody h3 { font-family: var(--font-serif), serif; font-size: clamp(22px, 2.2vw, 31px); font-weight: 700; line-height: 1.35; overflow-wrap: anywhere; }
 .storyBody p { margin-top: 14px; color: var(--muted); font-size: 14px; line-height: 1.7; }
-.readLink { margin-top: auto; padding-top: 24px; display: inline-flex; gap: 8px; align-items: center; color: var(--coral); font-size: 13px; font-weight: 700; }
+.readLink { margin-top: auto; padding-top: 24px; display: inline-flex; gap: 8px; align-items: center; color: var(--coral); font-size: 15px; font-weight: 700; }
 .readLink svg { width: 15px; height: 15px; }
 .articlePage { min-height: 100vh; background: #fffdf9; }
 .articleHero { padding: 72px clamp(20px, 9vw, 150px) 56px; border-bottom: 1px solid var(--line); background: linear-gradient(145deg, #fffdf9, #f2eee7); }
-.breadcrumb { display: flex; gap: 8px; align-items: center; margin-bottom: 34px; color: var(--muted); font-size: 12px; }
+.breadcrumb { display: flex; gap: 8px; align-items: center; margin-bottom: 34px; color: var(--muted); font-size: 14px; }
 .articleHero h1 { max-width: 1000px; font-family: var(--font-serif), serif; font-size: clamp(38px, 6vw, 76px); font-weight: 700; line-height: 1.18; overflow-wrap: anywhere; }
 .articleDescription { max-width: 760px; margin-top: 24px; color: var(--muted); font-size: clamp(16px, 2vw, 20px); line-height: 1.75; }
-.articleMeta { margin-top: 30px; display: flex; flex-wrap: wrap; gap: 8px 20px; color: var(--sage); font-size: 12px; font-weight: 700; }
+.articleMeta { margin-top: 30px; display: flex; flex-wrap: wrap; gap: 8px 20px; color: var(--sage); font-size: 14px; font-weight: 700; }
 .articleLayout { width: min(1180px, calc(100% - 40px)); margin: 0 auto; padding: 54px 0 110px; display: grid; grid-template-columns: minmax(0, 760px) 230px; gap: clamp(40px, 8vw, 110px); align-items: start; }
 .articleImage { width: 100%; height: auto; aspect-ratio: 16 / 9; margin-bottom: 42px; object-fit: cover; }
 .lead { margin-bottom: 50px; font-family: var(--font-serif), serif; font-size: clamp(21px, 2.8vw, 29px); line-height: 1.75; }
@@ -39,7 +39,7 @@
 .articleSection p { margin-bottom: 14px; color: #4f4a45; font-size: 17px; line-height: 1.95; }
 .guide { margin: 64px 0; padding-top: 42px; border-top: 1px solid var(--line); }
 .guide header { margin-bottom: 30px; }
-.guide header span { display: block; margin-bottom: 12px; color: var(--coral); font-size: 11px; font-weight: 800; }
+.guide header span { display: block; margin-bottom: 12px; color: var(--coral); font-size: 13px; font-weight: 800; }
 .guide h2 { margin-bottom: 16px; font-family: var(--font-serif), serif; font-size: clamp(29px, 3.4vw, 40px); line-height: 1.35; }
 .guide header p { color: var(--muted); font-size: 17px; line-height: 1.85; }
 .guide ol { display: grid; gap: 0; list-style: none; }
@@ -63,25 +63,25 @@
 .engagement { margin-top: 52px; padding-top: 38px; border-top: 1px solid var(--line); }
 .engagementBar { min-height: 70px; display: grid; grid-template-columns: repeat(3, 1fr); border: 1px solid var(--line); background: #fff; }
 .engagementBar>div,.engagementBar>button { min-width: 0; display: flex; align-items: center; justify-content: center; gap: 8px; border: 0; border-right: 1px solid var(--line); color: var(--muted); background: transparent; font: inherit; }
-.engagementBar>button { cursor: pointer; }.engagementBar>button:disabled { cursor: wait; }.engagementBar>*:last-child { border-right: 0; }.engagementBar svg { width: 18px; }.engagementBar span { font-size: 12px; }.engagementBar strong { color: var(--ink); font-size: 15px; }.engagementBar .liked,.engagementBar .liked strong { color: var(--coral); }
-.comments { margin-top: 48px; }.comments>header p { color: var(--coral); font-size: 10px; font-weight: 800; }.comments>header h2 { margin-top: 8px; font-family: var(--font-serif),serif; font-size: 30px; }
-.comments form { margin-top: 24px; padding: 22px; border: 1px solid var(--line); background: #fff; }.comments form label { display: block; margin-bottom: 10px; font-size: 12px; font-weight: 700; }.comments textarea { width: 100%; min-height: 112px; padding: 14px; resize: vertical; border: 1px solid var(--line); background: #fffdf9; font: inherit; line-height: 1.7; }.comments form>div { margin-top: 10px; display: flex; justify-content: space-between; align-items: center; }.comments form span { color: var(--muted); font-size: 11px; }.comments form button,.commentLogin a { padding: 10px 16px; border: 1px solid var(--ink); color: #fff; background: var(--ink); font: inherit; font-size: 12px; cursor: pointer; }.comments form button:disabled { opacity: .45; cursor: not-allowed; }
+.engagementBar>button { cursor: pointer; }.engagementBar>button:disabled { cursor: wait; }.engagementBar>*:last-child { border-right: 0; }.engagementBar svg { width: 18px; }.engagementBar span { font-size: 14px; }.engagementBar strong { color: var(--ink); font-size: 15px; }.engagementBar .liked,.engagementBar .liked strong { color: var(--coral); }
+.comments { margin-top: 48px; }.comments>header p { color: var(--coral); font-size: 12px; font-weight: 800; }.comments>header h2 { margin-top: 8px; font-family: var(--font-serif),serif; font-size: 30px; }
+.comments form { margin-top: 24px; padding: 22px; border: 1px solid var(--line); background: #fff; }.comments form label { display: block; margin-bottom: 10px; font-size: 14px; font-weight: 700; }.comments textarea { width: 100%; min-height: 112px; padding: 14px; resize: vertical; border: 1px solid var(--line); background: #fffdf9; font: inherit; line-height: 1.7; }.comments form>div { margin-top: 10px; display: flex; justify-content: space-between; align-items: center; }.comments form span { color: var(--muted); font-size: 13px; }.comments form button,.commentLogin a { padding: 10px 16px; border: 1px solid var(--ink); color: #fff; background: var(--ink); font: inherit; font-size: 14px; cursor: pointer; }.comments form button:disabled { opacity: .45; cursor: not-allowed; }
 .commentLogin { margin-top: 24px; padding: 20px 22px; display: flex; align-items: center; justify-content: space-between; gap: 20px; border: 1px solid var(--line); background: #f5f0e9; }.commentLogin p { color: var(--muted); font-size: 14px; }.commentLogin a { flex: 0 0 auto; }
-.engagementError { margin-top: 12px; color: #a34e42; font-size: 13px; }
-.commentList { margin-top: 28px; }.commentList article { padding: 22px 0; display: grid; grid-template-columns: 42px 1fr; gap: 14px; border-top: 1px solid var(--line); }.commentList article>div b { width: 42px; aspect-ratio: 1; display: grid; place-items: center; border-radius: 50%; color: #fff; background: var(--sage); }.commentList article header { display: flex; justify-content: space-between; gap: 12px; }.commentList time { color: var(--muted); font-size: 11px; }.commentList article p { margin-top: 8px; color: #4f4a45; line-height: 1.75; white-space: pre-wrap; overflow-wrap: anywhere; }.noComments { padding: 30px 0; border-top: 1px solid var(--line); color: var(--muted); text-align: center; }
-.commentActions { margin-top:12px; display:flex; gap:16px; }.commentActions button { padding:4px 0; display:inline-flex; align-items:center; gap:5px; border:0; color:var(--muted); background:transparent; font:inherit; font-size:11px; cursor:pointer; }.commentActions button svg { width:14px; height:14px; }.commentActions .commentLiked { color:var(--coral); }
-.replyForm { margin-top:14px; padding:16px; border:1px solid var(--line); background:#f8f4ed; }.replyForm label { display:block; margin-bottom:8px; font-size:11px; font-weight:700; }.replyForm textarea { width:100%; min-height:80px; padding:11px; resize:vertical; border:1px solid var(--line); background:#fff; font:inherit; line-height:1.6; }.replyForm>div { margin-top:8px; display:flex; justify-content:flex-end; gap:8px; }.replyForm button { padding:8px 12px; border:1px solid var(--ink); background:transparent; font:inherit; font-size:11px; cursor:pointer; }.replyForm button:last-child { color:#fff; background:var(--ink); }.replyForm button:disabled { opacity:.4; cursor:not-allowed; }
-.replyList { margin-top:16px; display:grid; gap:0; }.replyList>div { padding:15px 0; display:grid; grid-template-columns:20px minmax(0,1fr); gap:8px; border-top:1px solid var(--line); }.replyList>div>svg { width:15px; color:var(--sage); }.replyList section p { font-size:14px; }.replyList section header strong { font-size:12px; }
+.engagementError { margin-top: 12px; color: #a34e42; font-size: 15px; }
+.commentList { margin-top: 28px; }.commentList article { padding: 22px 0; display: grid; grid-template-columns: 42px 1fr; gap: 14px; border-top: 1px solid var(--line); }.commentList article>div b { width: 42px; aspect-ratio: 1; display: grid; place-items: center; border-radius: 50%; color: #fff; background: var(--sage); }.commentList article header { display: flex; justify-content: space-between; gap: 12px; }.commentList time { color: var(--muted); font-size: 13px; }.commentList article p { margin-top: 8px; color: #4f4a45; line-height: 1.75; white-space: pre-wrap; overflow-wrap: anywhere; }.noComments { padding: 30px 0; border-top: 1px solid var(--line); color: var(--muted); text-align: center; }
+.commentActions { margin-top:12px; display:flex; gap:16px; }.commentActions button { padding:4px 0; display:inline-flex; align-items:center; gap:5px; border:0; color:var(--muted); background:transparent; font:inherit; font-size:13px; cursor:pointer; }.commentActions button svg { width:14px; height:14px; }.commentActions .commentLiked { color:var(--coral); }
+.replyForm { margin-top:14px; padding:16px; border:1px solid var(--line); background:#f8f4ed; }.replyForm label { display:block; margin-bottom:8px; font-size:13px; font-weight:700; }.replyForm textarea { width:100%; min-height:80px; padding:11px; resize:vertical; border:1px solid var(--line); background:#fff; font:inherit; line-height:1.6; }.replyForm>div { margin-top:8px; display:flex; justify-content:flex-end; gap:8px; }.replyForm button { padding:8px 12px; border:1px solid var(--ink); background:transparent; font:inherit; font-size:13px; cursor:pointer; }.replyForm button:last-child { color:#fff; background:var(--ink); }.replyForm button:disabled { opacity:.4; cursor:not-allowed; }
+.replyList { margin-top:16px; display:grid; gap:0; }.replyList>div { padding:15px 0; display:grid; grid-template-columns:20px minmax(0,1fr); gap:8px; border-top:1px solid var(--line); }.replyList>div>svg { width:15px; color:var(--sage); }.replyList section p { font-size:14px; }.replyList section header strong { font-size:14px; }
 .aside { position: sticky; top: 28px; }
-.asideLabel { display: block; margin-bottom: 14px; color: var(--coral); font-size: 11px; font-weight: 700; }
-.aside p { margin-bottom: 22px; color: var(--muted); font-size: 13px; line-height: 1.7; }
+.asideLabel { display: block; margin-bottom: 14px; color: var(--coral); font-size: 13px; font-weight: 700; }
+.aside p { margin-bottom: 22px; color: var(--muted); font-size: 15px; line-height: 1.7; }
 .aside a { display: block; padding: 14px 0; border-top: 1px solid var(--line); font-family: var(--font-serif), serif; font-size: 16px; line-height: 1.4; }
 .related { padding: 72px clamp(18px, 7vw, 108px); border-top: 1px solid var(--line); background: #f4f0e9; }
 .relatedGrid { margin-top: 28px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
 .relatedCard { padding: 24px; border: 1px solid #ddd4c9; background: #fffdf9; }
 .relatedCard small { color: var(--sage); }
 .relatedCard h3 { margin-top: 12px; font-family: var(--font-serif), serif; font-size: 20px; line-height: 1.45; }
-.footer { padding: 42px clamp(18px, 7vw, 108px); display: flex; justify-content: space-between; gap: 20px; border-top: 1px solid var(--line); color: var(--muted); font-size: 12px; }
+.footer { padding: 42px clamp(18px, 7vw, 108px); display: flex; justify-content: space-between; gap: 20px; border-top: 1px solid var(--line); color: var(--muted); font-size: 14px; }
 @media (max-width: 1100px) {
   .storyCard { grid-template-columns: 1fr; }
   .storyImage { min-height: 220px; }

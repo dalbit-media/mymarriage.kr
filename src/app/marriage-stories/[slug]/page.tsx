@@ -3,7 +3,7 @@ import Image from "next/image";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import SiteHeader from "../../site-header";
-import { siteName, siteUrl } from "../../site-config";
+import { getSiteUrl, siteName } from "../../site-config";
 import ShareButton from "../share-button";
 import StoryEngagement from "../story-engagement";
 import { getFollowUpFaqs } from "../story-follow-up-faqs";
@@ -52,6 +52,7 @@ export default async function StoryPage({ params }:PageProps<"/marriage-stories/
   const guide = getStoryGuide(story.slug);
   const faqs = [...story.faqs, ...getFollowUpFaqs(story.slug)];
   const related = [...stories.filter((item) => item.stage === story.stage && item.slug !== story.slug), ...stories.filter((item) => item.stage !== story.stage)].slice(0, 3);
+  const siteUrl = getSiteUrl();
   const articleUrl = `${siteUrl}/marriage-stories/${story.slug}`;
   const jsonLd = {
     "@context": "https://schema.org",

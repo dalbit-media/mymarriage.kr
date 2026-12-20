@@ -28,6 +28,12 @@ body {
   -moz-osx-font-smoothing: grayscale;
 }
 
+small,
+sub,
+sup {
+  font-size: max(12px, 0.875em);
+}
+
 * {
   box-sizing: border-box;
   padding: 0;

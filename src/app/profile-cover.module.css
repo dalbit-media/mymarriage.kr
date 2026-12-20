@@ -1,0 +1,10 @@
+.cover { position:relative; isolation:isolate; min-width:0; height:88px; overflow:hidden; background-color:#688274; }
+.cover::after { position:absolute; inset:0; z-index:1; background:linear-gradient(180deg,transparent 45%,rgba(27,31,29,.22)); content:""; pointer-events:none; }
+.cover img { object-fit:cover; }
+.cover[data-style="garden"] { background-image:radial-gradient(ellipse at 12% 130%,#d1d9b8 0 24%,transparent 25%),radial-gradient(ellipse at 78% 120%,#9fb99f 0 28%,transparent 29%),linear-gradient(125deg,#526a61,#9fb49b 55%,#d8c8a9); }
+.cover[data-style="sunset"] { background-image:radial-gradient(circle at 78% 38%,#ffe4b2 0 12%,transparent 13%),linear-gradient(145deg,#704b68,#c47c75 53%,#e7b997); }
+.cover[data-style="coast"] { background-image:radial-gradient(ellipse at 45% 115%,#d5e0d5 0 22%,transparent 23%),repeating-linear-gradient(172deg,transparent 0 17px,rgba(255,255,255,.19) 18px 20px),linear-gradient(145deg,#416c78,#83b5b1 56%,#d0d9c9); }
+.cover[data-style="blossom"] { background-image:radial-gradient(circle at 20% 28%,rgba(255,239,225,.8) 0 7%,transparent 8%),radial-gradient(circle at 72% 67%,rgba(255,228,228,.75) 0 10%,transparent 11%),linear-gradient(135deg,#a16e7a,#d9a8a2 56%,#e9d0b8); }
+.cover[data-style="night"] { background-image:radial-gradient(circle at 23% 30%,#f6dfb4 0 1.4px,transparent 2px),radial-gradient(circle at 75% 64%,#f6dfb4 0 1.4px,transparent 2px),radial-gradient(circle at 55% 22%,rgba(255,255,255,.8) 0 1px,transparent 2px),linear-gradient(135deg,#3b465c,#69768c 58%,#b4a1a0); }
+.sample { height:54px; border-radius:4px; }
+.cover[data-style="none"] { background-image:none; }

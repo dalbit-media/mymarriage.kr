@@ -19,6 +19,9 @@ export function getAdminOverview(){
     {label:"완성 프로필",value:profiles,note:`전체 사용자 중 ${totalUsers?Math.round(profiles/totalUsers*100):0}%`,href:"/admin/users"},
     {label:"관심 표현",value:count("SELECT COUNT(*) count FROM interests"),note:`상호 매칭 ${count("SELECT COUNT(*) count FROM interests WHERE status='accepted'")}건`,href:"/admin/activity"},
     {label:"결제 시도",value:count("SELECT COUNT(*) count FROM telemetry_events WHERE event='payment_attempt'"),note:`최근 7일 ${count("SELECT COUNT(*) count FROM telemetry_events WHERE event='payment_attempt' AND created_at >= ?",since(7))}건`,href:"/admin/telemetry"},
+    {label:"결제 완료액",value:count("SELECT COALESCE(SUM(amount),0) count FROM payments WHERE status='paid'"),note:`${count("SELECT COUNT(*) count FROM payments WHERE status='paid'")}건 승인`,href:"/admin/payments"},
+    {label:"정산 대기 수수료",value:count("SELECT COALESCE(SUM(amount),0) count FROM partner_commissions WHERE status='pending' AND reversed_at IS NULL"),note:`파트너 ${count("SELECT COUNT(DISTINCT partner_user_id) count FROM partner_commissions WHERE status='pending' AND reversed_at IS NULL")}명`,href:"/admin/commissions"},
+    {label:"파트너",value:count("SELECT COUNT(*) count FROM partners"),note:`추천 가입 ${count("SELECT COUNT(*) count FROM referrals")}명`,href:"/admin/partners"},
     {label:"광고 시작 시도",value:count("SELECT COUNT(*) count FROM telemetry_events WHERE event='ad_manager_signup_attempt'"),note:`최근 7일 ${count("SELECT COUNT(*) count FROM telemetry_events WHERE event='ad_manager_signup_attempt' AND created_at >= ?",since(7))}건`,href:"/admin/telemetry"},
     {label:"위험 신호",value:count("SELECT COUNT(*) count FROM (SELECT COALESCE(NULLIF(ip_hash,''),user_id) actor FROM telemetry_events WHERE created_at >= ? AND COALESCE(NULLIF(ip_hash,''),user_id) IS NOT NULL GROUP BY actor HAVING COUNT(*) >= 150)",since(1)),note:"24시간 이벤트 150회 이상",href:"/admin/risk"},
   ];

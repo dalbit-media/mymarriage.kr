@@ -7,7 +7,7 @@ export default function SiteFooter() {
   return <footer className={styles.footer}>
     <div className={styles.top}>
       <div><BrandLogo className={styles.brand}/><p>진지한 마음이 가볍게 소비되지 않도록.</p></div>
-      <nav aria-label="하단 메뉴"><Link href="/">홈</Link><Link href="/stories">결혼 이야기</Link><Link href="/online-fair">온라인 박람회</Link><Link href="/profile">프로필 만들기</Link></nav>
+      <nav aria-label="하단 메뉴"><Link href="/">홈</Link><Link href="/stories">결혼 이야기</Link><Link href="/online-fair">온라인 박람회</Link><Link href="/profile">무료 익명 프로필 만들기</Link><Link href="/partner">파트너</Link><Link href="/ir">IR 자료</Link></nav>
     </div>
     <div className={styles.company}>
       <strong>{company.legalName}</strong>

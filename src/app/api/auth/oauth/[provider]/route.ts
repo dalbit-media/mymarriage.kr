@@ -21,6 +21,6 @@ export async function GET(request: Request, { params }: { params: Promise<{ prov
     authorization.searchParams.set("code_challenge_method", "S256");
   }
   if (provider === "apple") authorization.searchParams.set("response_mode", "form_post");
-  (await cookies()).set(oauthCookieName, context.value, { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/", maxAge: 600 });
+  (await cookies()).set(oauthCookieName, context.value, { httpOnly: true, sameSite: provider === "apple" && process.env.NODE_ENV === "production" ? "none" : "lax", secure: process.env.NODE_ENV === "production", path: "/", maxAge: 600 });
   return NextResponse.redirect(authorization);
 }

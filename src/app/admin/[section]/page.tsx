@@ -1,11 +1,13 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { requireFullAdmin } from "../../../lib/admin";
 import { getAdminSection } from "../../../lib/admin-analytics";
 import styles from "../admin.module.css";
 
 function display(value:unknown){if(typeof value==="number")return value.toLocaleString();if(typeof value==="string"&&value.includes("T")){const date=new Date(value);if(!Number.isNaN(date.valueOf()))return date.toLocaleString("ko-KR");}return String(value??"");}
 
 export default async function AdminSectionPage({params}:PageProps<"/admin/[section]">){
+  await requireFullAdmin();
   const {section}=await params;
   const data=getAdminSection(section);
   if(!data)notFound();

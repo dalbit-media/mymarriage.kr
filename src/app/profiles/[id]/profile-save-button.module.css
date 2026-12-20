@@ -1,0 +1,12 @@
+.container { margin-top:18px; }
+.button { min-height:40px; padding:0 13px; display:inline-flex; align-items:center; justify-content:center; gap:7px; border:1px solid #293730; color:#293730; background:transparent; font:inherit; font-size:14px; font-weight:700; cursor:pointer; }
+.button[aria-pressed="true"] { color:#d64f68; border-color:#d64f68; }
+.button:disabled { opacity:.65; cursor:wait; }
+.button:focus-visible { outline:2px solid #a55c49; outline-offset:3px; }
+.container p { margin-top:8px; color:#9d3e32; font-size:13px; }
+.compact { position:absolute; z-index:4; top:10px; right:10px; margin:0; display:grid; justify-items:end; max-width:calc(100% - 20px); }
+.compact .button { width:42px; height:42px; padding:0; border:1px solid rgba(255,255,255,.82); border-radius:50%; color:#fff; background:rgba(35,42,37,.72); box-shadow:0 2px 8px rgba(0,0,0,.2); transition:transform .16s,background .16s,color .16s; }
+.compact .button:hover:not(:disabled) { transform:scale(1.06); background:#fff; color:#d64f68; }
+.compact .button[aria-pressed="true"] { color:#d64f68; background:#fff; }
+.compact p { max-width:190px; padding:6px 9px; background:#fff; box-shadow:0 2px 8px rgba(0,0,0,.12); }
+@media(max-width:700px) { .compact { top:8px; right:8px; } .compact .button { width:38px; height:38px; } }

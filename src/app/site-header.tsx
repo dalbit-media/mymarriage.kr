@@ -12,6 +12,7 @@ const navigation = [
   { href:"/#how", label:"이용 방법" },
   { href:"/stories", label:"결혼 이야기" },
   { href:"/online-fair", label:"온라인 박람회" },
+  { href:"/ir", label:"IR 자료" },
 ];
 
 export default function SiteHeader({ tone="light" }:{ tone?:"light"|"dark" }) {

@@ -3,6 +3,8 @@ import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
 import { getDatabase, mapUser } from "../../../../lib/database";
 import { createSession } from "../../../../lib/session";
+import { cookies } from "next/headers";
+import { recordReferral, referralCookieName } from "../../../../lib/referrals";
 
 type ContactRequest = { action?: unknown; identifier?: unknown; password?: unknown };
 
@@ -32,7 +34,18 @@ export async function POST(request: Request) {
     if (existing) return NextResponse.json({ error: "이미 가입된 연락처입니다. 로그인해 주세요." }, { status: 409 });
     const id = randomUUID();
     const now = new Date().toISOString();
-    database.prepare("INSERT INTO users (id, email, phone, password_hash, auth_provider, created_at) VALUES (?, ?, ?, ?, ?, ?)").run(id, email, phone, await hash(password, 12), email ? "email" : "phone", now);
+    const passwordHash = await hash(password, 12);
+    const cookieStore = await cookies();
+    database.exec("BEGIN");
+    try {
+      database.prepare("INSERT INTO users (id, email, phone, password_hash, auth_provider, created_at) VALUES (?, ?, ?, ?, ?, ?)").run(id, email, phone, passwordHash, email ? "email" : "phone", now);
+      recordReferral(id, cookieStore.get(referralCookieName)?.value);
+      database.exec("COMMIT");
+    } catch (error) {
+      database.exec("ROLLBACK");
+      throw error;
+    }
+    cookieStore.delete(referralCookieName);
     await createSession(id);
     return NextResponse.json({ user: { id, email, phone, authProvider: email ? "email" : "phone", createdAt: now } }, { status: 201 });
   }

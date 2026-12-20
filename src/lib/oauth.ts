@@ -3,13 +3,15 @@ import "server-only";
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { createRemoteJWKSet, jwtVerify } from "jose";
 import { getDatabase } from "./database";
+import { recordReferral } from "./referrals";
+import { getRuntimeSetting } from "./runtime-settings";
 
 export const socialProviders = ["kakao", "naver", "google", "apple"] as const;
 export type SocialProvider = (typeof socialProviders)[number];
 export const oauthCookieName = "na-ui-gyeol-oauth";
 
 type ProviderSettings = { clientId: string; clientSecret: string; authorizationUrl: string; tokenUrl: string; scope: string };
-const providerEnvironment: Record<SocialProvider, { id: string; secret: string }> = {
+const providerEnvironment: Record<SocialProvider, { id: Parameters<typeof getRuntimeSetting>[0]; secret: Parameters<typeof getRuntimeSetting>[0] }> = {
   kakao: { id: "KAKAO_CLIENT_ID", secret: "KAKAO_CLIENT_SECRET" },
   naver: { id: "NAVER_CLIENT_ID", secret: "NAVER_CLIENT_SECRET" },
   google: { id: "GOOGLE_CLIENT_ID", secret: "GOOGLE_CLIENT_SECRET" },
@@ -23,14 +25,14 @@ export function isSocialProvider(value: string): value is SocialProvider {
 export function getProviderAvailability() {
   return Object.fromEntries(socialProviders.map((provider) => {
     const environment = providerEnvironment[provider];
-    return [provider, Boolean(process.env[environment.id] && process.env[environment.secret])];
+    return [provider, Boolean(getRuntimeSetting(environment.id) && getRuntimeSetting(environment.secret))];
   })) as Record<SocialProvider, boolean>;
 }
 
 export function getProviderSettings(provider: SocialProvider): ProviderSettings | null {
   const environment = providerEnvironment[provider];
-  const clientId = process.env[environment.id] ?? "";
-  const clientSecret = process.env[environment.secret] ?? "";
+  const clientId = getRuntimeSetting(environment.id);
+  const clientSecret = getRuntimeSetting(environment.secret);
   if (!clientId || !clientSecret) return null;
   if (provider === "google") return { clientId, clientSecret, authorizationUrl: "https://accounts.google.com/o/oauth2/v2/auth", tokenUrl: "https://oauth2.googleapis.com/token", scope: "openid email profile" };
   if (provider === "kakao") return { clientId, clientSecret, authorizationUrl: "https://kauth.kakao.com/oauth/authorize", tokenUrl: "https://kauth.kakao.com/oauth/token", scope: "profile_nickname account_email" };
@@ -92,14 +94,24 @@ export async function getOAuthIdentity(provider: SocialProvider, tokens: { acces
   return { accountId: profile.response.id, email: profile.response.email?.toLowerCase() ?? null };
 }
 
-export function upsertOAuthUser(provider: SocialProvider, accountId: string, email: string | null) {
+export function upsertOAuthUser(provider: SocialProvider, accountId: string, email: string | null, referralToken?: string) {
   const database = getDatabase();
   const account = database.prepare("SELECT user_id FROM oauth_accounts WHERE provider = ? AND provider_account_id = ?").get(provider, accountId) as { user_id: string } | undefined;
   if (account) return account.user_id;
   const existing = email ? database.prepare("SELECT id FROM users WHERE email = ?").get(email) as { id: string } | undefined : undefined;
   const userId = existing?.id ?? randomUUID();
   const now = new Date().toISOString();
-  if (!existing) database.prepare("INSERT INTO users (id, email, auth_provider, created_at) VALUES (?, ?, ?, ?)").run(userId, email, provider, now);
-  database.prepare("INSERT INTO oauth_accounts (provider, provider_account_id, user_id, created_at) VALUES (?, ?, ?, ?)").run(provider, accountId, userId, now);
+  database.exec("BEGIN");
+  try {
+    if (!existing) {
+      database.prepare("INSERT INTO users (id, email, auth_provider, created_at) VALUES (?, ?, ?, ?)").run(userId, email, provider, now);
+      recordReferral(userId, referralToken);
+    }
+    database.prepare("INSERT INTO oauth_accounts (provider, provider_account_id, user_id, created_at) VALUES (?, ?, ?, ?)").run(provider, accountId, userId, now);
+    database.exec("COMMIT");
+  } catch (error) {
+    database.exec("ROLLBACK");
+    throw error;
+  }
   return userId;
 }

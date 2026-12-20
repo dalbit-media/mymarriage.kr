@@ -1,7 +1,17 @@
+"use client";
+
 import Script from "next/script";
+import { useEffect, useState } from "react";
 
 export default function GoogleAnalytics() {
-  const measurementId=process.env.NEXT_PUBLIC_GOOGLE_ANALYTICS_ID?.trim();
+  const [measurementId,setMeasurementId]=useState("");
+  useEffect(()=>{
+    void fetch("/api/public-config",{cache:"no-store"}).then(async response=>{
+      if(!response.ok)throw new Error(`Public configuration request failed: ${response.status}`);
+      const config=await response.json() as {googleAnalyticsId?:string};
+      setMeasurementId(config.googleAnalyticsId?.trim()??"");
+    }).catch(error=>console.error("Could not load analytics configuration",error));
+  },[]);
   if(!measurementId)return null;
 
   return <>

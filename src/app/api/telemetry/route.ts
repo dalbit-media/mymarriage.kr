@@ -1,6 +1,7 @@
 import { createHash, randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
 import { getDatabase } from "../../../lib/database";
+import { getRuntimeSetting } from "../../../lib/runtime-settings";
 import { getCurrentUser } from "../../../lib/session";
 
 const plans={"1month":{price:49000},"3months":{price:129000}} as const;
@@ -22,7 +23,7 @@ export async function POST(request:Request){
   };
   const serialized=JSON.stringify(metadata).slice(0,4000);
   const forwarded=request.headers.get("x-forwarded-for")?.split(",")[0]?.trim()||"";
-  const ipHash=forwarded?createHash("sha256").update(`${process.env.TELEMETRY_HASH_SALT??"local"}:${forwarded}`).digest("hex"):"";
+  const ipHash=forwarded?createHash("sha256").update(`${getRuntimeSetting("TELEMETRY_HASH_SALT")||"local"}:${forwarded}`).digest("hex"):"";
   const user=await getCurrentUser();
   getDatabase().prepare("INSERT INTO telemetry_events (id,user_id,event,source,metadata,ip_hash,user_agent,created_at) VALUES (?,?,?,?,?,?,?,?)").run(randomUUID(),user?.id??null,body.event,source,serialized,ipHash,(request.headers.get("user-agent")??"").slice(0,300),new Date().toISOString());
   return NextResponse.json({accepted:true},{status:202});

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { ArrowUpRight } from "lucide-react";
 import Link from "next/link";
 import SiteHeader from "../site-header";
-import { siteUrl } from "../site-config";
+import { getSiteUrl } from "../site-config";
 import { getStage, stories, storyStages } from "./stories-data";
 import styles from "./stories.module.css";
 
@@ -36,7 +36,7 @@ export default function MarriageStoriesPage() {
         "@type": "ListItem",
         position: index + 1,
         name: story.title,
-        url: `${siteUrl}/marriage-stories/${story.slug}`,
+        url: `${getSiteUrl()}/marriage-stories/${story.slug}`,
       })),
     },
   };

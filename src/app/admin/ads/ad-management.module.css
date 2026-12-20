@@ -1,0 +1,77 @@
+.page{min-height:100vh;color:#e8ece9;background:#18211d}
+.page main{padding:30px clamp(18px,5vw,72px) 90px}
+.topline{display:flex;align-items:center;justify-content:space-between}
+.topline a{display:flex;align-items:center;gap:8px;color:#aeb9b3;font-size:12px}
+.topline a svg{width:15px}
+.topline p,.eyebrow{color:#e89a83;font-size:12px;font-weight:700;letter-spacing:1.7px}
+.heading{margin:30px 0;display:flex;align-items:end;justify-content:space-between;gap:30px}
+.heading h1{margin:8px 0;font:700 clamp(42px,6vw,70px) var(--font-serif),serif}
+.heading>div>span{color:#aeb9b3;font-size:13px}
+.balance{min-width:330px;padding:20px;display:grid;grid-template-columns:1fr auto;gap:8px 16px;border:1px solid #3b4942;background:#202b26}
+.balance>span{display:flex;align-items:center;gap:7px;color:#aeb9b3;font-size:12px}
+.balance svg{width:15px}
+.balance strong{grid-column:1/-1;font-size:25px}
+.balance strong small{font-size:12px}
+.balance button{grid-column:2;grid-row:1;padding:7px 10px;border:1px solid #e89a83;color:#f0b09b;background:transparent;cursor:pointer;font-size:12px;font-weight:700}
+.balance button:hover{color:#18211d;background:#e8a08a}
+.mechanic{display:grid;grid-template-columns:repeat(3,1fr);border:1px solid #3b4942;background:#202b26}
+.mechanic div{padding:18px}
+.mechanic div+div{border-left:1px solid #34413a}
+.mechanic strong{color:#e8ece9;font-size:12px}
+.mechanic p{margin-top:5px;color:#aeb9b3;font-size:12px;line-height:1.6}
+.mechanic b{color:#e89a83}
+.workspace{margin-top:20px;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(340px,.85fr);align-items:start;gap:20px}
+.formPanel,.bidPanel{padding:28px;border:1px solid #3b4942;background:#202b26}
+.sectionTitle{display:flex;align-items:flex-start;gap:13px;margin-bottom:24px}
+.sectionTitle>span{width:30px;height:30px;display:grid;place-items:center;color:#e8ece9;background:#34413a;font-size:12px}
+.sectionTitle h2{color:#e8ece9;font:700 22px var(--font-serif),serif}
+.sectionTitle p{margin-top:3px;color:#aeb9b3;font-size:12px}
+.formPanel>label,.bidPanel>label{margin-top:16px;display:grid;gap:7px;color:#dce4df;font-size:12px;font-weight:700}
+.formPanel input,.formPanel textarea,.bidPanel input,.bidPanel select{width:100%;padding:11px 12px;border:1px solid #46554d;border-radius:0;color:#edf2ef;background:#202b26;font:400 14px var(--font-sans),sans-serif;outline:none}
+.formPanel input::placeholder,.formPanel textarea::placeholder,.bidPanel input::placeholder{color:#829088}
+.formPanel input:focus,.formPanel textarea:focus,.bidPanel input:focus,.bidPanel select:focus{border-color:#e89a83}
+.formPanel textarea{resize:vertical}
+.formPanel label>small,.bidPanel label>small{color:#aeb9b3;font-size:12px;font-weight:400;text-align:right}
+.twoColumns{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.twoColumns label{display:grid;gap:7px;color:#dce4df;font-size:12px;font-weight:700}
+.upload{height:230px!important;margin:0!important;display:grid!important;place-items:center;align-content:center;gap:7px!important;position:relative;overflow:hidden;border:1px dashed #59685f;background:#18211d;cursor:pointer}
+.upload input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.upload>span{position:absolute;inset:0;background-position:center;background-size:cover}
+.upload svg{width:30px;color:#e89a83}
+.upload b,.upload small{position:relative;padding:4px 7px;color:#e8ece9;background:rgba(24,33,29,.88)}
+.upload small{font-size:12px!important}
+.formPanel fieldset,.bidPanel fieldset{margin-top:18px;border:0}
+.formPanel legend,.bidPanel legend{margin-bottom:8px;color:#dce4df;font-size:12px;font-weight:700}
+.swatches{display:flex;gap:8px}
+.swatches button{width:34px;height:34px;border:4px solid #202b26;outline:1px solid #46554d;cursor:pointer}
+.swatches .selected{outline:2px solid #e8ece9}
+.coral{--accent:#d76d55;background:#d76d55}
+.sage{--accent:#677d6b;background:#677d6b}
+.ink{--accent:#24211e;background:#24211e}
+.segmented{display:grid;grid-template-columns:1fr 1fr}
+.segmented button{height:42px;border:1px solid #46554d;color:#dce4df;background:#202b26;cursor:pointer;font-size:12px}
+.segmented button+button{border-left:0}
+.segmented button[aria-pressed="true"]{border-color:#e8a08a;color:#18211d;background:#e8a08a}
+.ladder{margin-top:20px;border:1px solid #3b4942;background:#202b26}
+.ladder>div{padding:14px;display:flex;justify-content:space-between;background:#26332d}
+.ladder span{color:#c4cec9;font-size:12px}
+.ladder strong{color:#e8ece9;font-size:13px}
+.ladder p{padding:10px 14px;display:flex;justify-content:space-between;border-top:1px solid #34413a;color:#aeb9b3}
+.ladder b{font-size:12px}
+.ladder .yours{color:#fff;background:#677d6b}
+.preview{margin-top:20px;padding:14px;border-top:3px solid var(--accent);color:#24211e;background:#fff;box-shadow:0 10px 28px rgba(0,0,0,.2)}
+.preview.coral,.preview.sage,.preview.ink{background:#fff}
+.preview>div{height:160px;margin:-14px -14px 14px;display:grid;place-items:center;position:relative;background:#eee center/cover}
+.preview>div svg{color:#aaa}
+.preview>div span{position:absolute;left:10px;top:10px;padding:5px 7px;color:#fff;background:var(--accent);font-size:12px}
+.preview small{color:var(--accent);font-size:12px}
+.preview h3{margin:5px 0;color:#24211e;font:700 18px var(--font-serif),serif}
+.preview p{min-height:35px;color:#66716b;font-size:12px;line-height:1.6}
+.preview button{width:100%;height:38px;margin-top:12px;padding:0 10px;display:flex;align-items:center;justify-content:space-between;border:0;color:#fff;background:#18211d;font-size:12px}
+.preview button svg{width:14px}
+.message{margin-top:16px;padding:11px;border:1px solid #69443c;color:#ffaaa0;background:#3a2925;font-size:12px;line-height:1.6}
+.publish{width:100%;height:50px;margin-top:16px;border:0;color:#18211d;background:#e8a08a;cursor:pointer;font-weight:800}
+.publish:hover{background:#f0b09b}
+.disclaimer{display:block;margin-top:8px;color:#aeb9b3;text-align:center;font-size:12px;line-height:1.5}
+@media(max-width:900px){.heading{align-items:start;flex-direction:column}.balance{width:100%;min-width:0}.mechanic{grid-template-columns:1fr}.mechanic div+div{border-left:0;border-top:1px solid #34413a}.workspace{grid-template-columns:1fr}.bidPanel{display:block}}
+@media(max-width:600px){.page main{padding:22px 16px 70px}.topline p{display:none}.heading{margin:24px 0}.heading h1{font-size:44px}.formPanel,.bidPanel{padding:20px}.twoColumns{grid-template-columns:1fr}.upload{height:190px!important}}

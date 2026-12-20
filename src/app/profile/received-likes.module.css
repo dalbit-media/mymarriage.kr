@@ -1,0 +1,22 @@
+.panel{width:min(1120px,calc(100% - 40px));margin:0 auto;padding:54px 0 100px}
+.heading{display:flex;align-items:end;justify-content:space-between;gap:16px;margin-bottom:24px}
+.heading p{color:#a55c49;font-size:12px;font-weight:800;letter-spacing:1.5px}
+.heading h2{margin-top:7px;font:700 clamp(25px,3vw,34px)/1.2 var(--font-serif),serif}
+.heading>span{color:#70685e;font-size:14px}
+.list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.like{min-width:0;padding:16px;display:grid;grid-template-columns:96px minmax(0,1fr);gap:16px;border:1px solid #ded6cb;background:#fffdf9}
+.personPhoto{position:relative;width:96px;height:120px;display:grid;place-items:center;overflow:hidden;color:#847c72;background:#ece5db}
+.personPhoto>img,.likedPhoto{width:100%;height:100%;object-fit:cover}
+.details{min-width:0;display:grid;align-content:start;justify-items:start;gap:7px}
+.name{color:#293730;font-family:var(--font-serif),serif;font-size:19px;font-weight:700;text-decoration:none}
+.name:hover,.conversationLink:hover{text-decoration:underline}
+.details>p{color:#70685e;font-size:13px}
+.details>strong{display:flex;align-items:center;gap:6px;color:#a94e5b;font-size:12px}
+.likedPhoto{width:46px;height:58px;border:1px solid #e4ddd4;border-radius:3px}
+.conversationLink{color:#293730;font-size:12px;font-weight:700;text-decoration:none}
+.empty{padding:42px 20px;border:1px solid #ded6cb;color:#6f6960;background:#fffdf9;text-align:center}
+.empty b{display:block;color:#39352f;font-size:18px}
+.empty p{margin-top:8px;font-size:14px;line-height:1.6}
+.error{margin:0 0 14px;padding:12px;border:1px solid #e7c4c0;color:#8e2d2d;background:#fff5f4;font-size:13px}
+@media(max-width:700px){.panel{width:calc(100% - 28px);padding:26px 0 70px}.heading{align-items:start;flex-direction:column;gap:7px;margin-bottom:18px}.list{grid-template-columns:1fr;gap:10px}.like{padding:13px;grid-template-columns:80px minmax(0,1fr);gap:12px}.personPhoto{width:80px;height:100px}.name{font-size:17px}}
+.embedded{width:100%;margin:0;padding:0}.embedded:has(.list){margin-bottom:14px}

@@ -1,13 +1,27 @@
 import type { Metadata } from "next";
-import Link from "next/link";
-import { requireAdmin } from "../../lib/admin";
+import { redirect } from "next/navigation";
+import { isAdmin, isAdManager } from "../../lib/admin";
+import { isFullAdminMode } from "../../lib/admin-view";
+import { isPartner } from "../../lib/partner-access";
+import { getCurrentUser } from "../../lib/session";
 import styles from "./admin.module.css";
+import AdminHeader from "./admin-header";
 
-export const metadata:Metadata={title:"운영 관리자",robots:{index:false,follow:false,noarchive:true}};
-
-const navigation=[['/admin','개요'],['/admin/users','사용자'],['/admin/growth','성장'],['/admin/activity','활동'],['/admin/telemetry','텔레메트리'],['/admin/risk','위험']];
+export async function generateMetadata():Promise<Metadata>{
+  const user=await getCurrentUser();
+  const admin=user?isAdmin(user):false;
+  const adManagerOnly=Boolean(user&&!admin&&isAdManager(user));
+  const fullAdminView=Boolean(user&&admin&&await isFullAdminMode(user.id));
+  return {title:adManagerOnly?"Ad Management":fullAdminView?"운영 관리자":"파트너 센터",robots:{index:false,follow:false,noarchive:true}};
+}
 
 export default async function AdminLayout({children}:{children:React.ReactNode}){
-  await requireAdmin();
-  return <div className={styles.shell}><header className={styles.header}><Link href="/admin">나의결혼 운영</Link><nav aria-label="관리자 메뉴">{navigation.map(([href,label])=><Link href={href} key={href}>{label}</Link>)}</nav></header>{children}</div>;
+  const user=await getCurrentUser();
+  if(!user)redirect("/signup?next=/admin");
+  const admin=isAdmin(user);
+  const adManagerOnly=!admin&&isAdManager(user);
+  const partnerOnly=!admin&&!adManagerOnly&&isPartner(user);
+  if(!admin&&!partnerOnly&&!adManagerOnly)redirect("/");
+  const partnerCenterView=partnerOnly||(admin&&!(await isFullAdminMode(user.id)));
+  return <div className={styles.shell}><AdminHeader admin={admin} adManagerOnly={adManagerOnly} partnerCenterView={partnerCenterView}/>{children}</div>;
 }

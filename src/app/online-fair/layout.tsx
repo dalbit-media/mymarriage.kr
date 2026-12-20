@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { siteUrl } from "../site-config";
+import { getSiteUrl } from "../site-config";
 
 export const metadata:Metadata={
   title:"온라인 결혼 박람회 | 웨딩 업체와 직접 연결",
@@ -11,6 +11,6 @@ export const metadata:Metadata={
 };
 
 export default function OnlineFairLayout({children}:{children:React.ReactNode}){
-  const structuredData={"@context":"https://schema.org","@type":"CollectionPage",name:"나의결혼 온라인 박람회",description:metadata.description,url:`${siteUrl}/online-fair`,inLanguage:"ko-KR"};
+  const structuredData={"@context":"https://schema.org","@type":"CollectionPage",name:"나의결혼 온라인 박람회",description:metadata.description,url:`${getSiteUrl()}/online-fair`,inLanguage:"ko-KR"};
   return <>{children}<script type="application/ld+json" dangerouslySetInnerHTML={{__html:JSON.stringify(structuredData).replace(/</g,"\\u003c")}}/></>;
 }

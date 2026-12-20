@@ -1,0 +1,10 @@
+.main { min-height:60vh; max-width:760px; margin:auto; padding:80px 24px; color:#27352f; }
+.main>p:first-child { font-size:14px; font-weight:800; letter-spacing:.12em; color:#a85f4d; }
+.main h1 { margin:16px 0 24px; font-family:var(--font-serif),serif; font-size:clamp(34px,5vw,52px); }
+.main p { line-height:1.8; }
+.notice { margin:28px 0; padding:18px; background:#f4eee6; line-height:1.7; }
+.main button,.main>a { display:inline-block; padding:14px 22px; background:#27352f; color:white; border:0; cursor:pointer; font-weight:700; }
+.main section { padding:24px; border:1px solid #d8d1c7; }
+.link { overflow-wrap:anywhere; margin:12px 0; }
+.stats { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; margin:24px 0; }.stats p,.commissions p { display:flex; justify-content:space-between; gap:12px; margin:0; padding:14px; background:#f8f5f0; }.stats span,.commissions span { color:#716a62; }.stats strong,.commissions strong { white-space:nowrap; }.commissions { display:grid; gap:8px; margin-top:28px; }.commissions h3 { margin:0 0 6px; font-size:16px; }
+@media(max-width:520px){.stats{grid-template-columns:1fr}}

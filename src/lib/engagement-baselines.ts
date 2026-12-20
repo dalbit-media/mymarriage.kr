@@ -1,6 +1,6 @@
 import "server-only";
 
-const baselinesEnabled = process.env.ENGAGEMENT_BASELINES_ENABLED !== "false";
+import { getRuntimeSetting } from "./runtime-settings";
 
 function deterministicCount(key: string, minimum: number, maximum: number) {
   let hash = 2166136261;
@@ -12,17 +12,17 @@ function deterministicCount(key: string, minimum: number, maximum: number) {
 }
 
 export function getDailyViewBaseline(day: string) {
-  return baselinesEnabled ? deterministicCount(`daily:${day}`, 50, 100) : 0;
+  return getRuntimeSetting("ENGAGEMENT_BASELINES_ENABLED") !== "false" ? deterministicCount(`daily:${day}`, 50, 100) : 0;
 }
 
 export function getLiveUserBaseline(path: string, day: string) {
-  return baselinesEnabled ? deterministicCount(`live:${path}:${day}`, 10, 20) : 0;
+  return getRuntimeSetting("ENGAGEMENT_BASELINES_ENABLED") !== "false" ? deterministicCount(`live:${path}:${day}`, 10, 20) : 0;
 }
 
 export function getStoryViewBaseline(slug: string) {
-  return baselinesEnabled ? deterministicCount(`story-view:${slug}`, 30, 80) : 0;
+  return getRuntimeSetting("ENGAGEMENT_BASELINES_ENABLED") !== "false" ? deterministicCount(`story-view:${slug}`, 30, 80) : 0;
 }
 
 export function getStoryLikeBaseline(slug: string) {
-  return baselinesEnabled ? deterministicCount(`story-like:${slug}`, 10, 30) : 0;
+  return getRuntimeSetting("ENGAGEMENT_BASELINES_ENABLED") !== "false" ? deterministicCount(`story-like:${slug}`, 10, 30) : 0;
 }
