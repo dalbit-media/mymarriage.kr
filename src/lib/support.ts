@@ -110,12 +110,10 @@ export function supportDay(now = new Date()) {
   return new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Seoul",year:"numeric",month:"2-digit",day:"2-digit"}).format(now);
 }
 
-export function supportLimit(key:"SUPPORT_FREE_DAILY_LIMIT"|"SUPPORT_AI_DAILY_LIMIT") {
+export function supportLimit(key:"SUPPORT_AI_DAILY_LIMIT") {
   const raw = getRuntimeSetting(key);
   const limit = Number(raw);
-  const min = key === "SUPPORT_FREE_DAILY_LIMIT" ? 1 : 0;
-  const max = key === "SUPPORT_FREE_DAILY_LIMIT" ? 100 : 500;
-  if (!/^\d+$/.test(raw) || !Number.isSafeInteger(limit) || limit < min || limit > max) throw new Error(`Invalid ${key} setting`);
+  if (!/^\d+$/.test(raw) || !Number.isSafeInteger(limit) || limit < 0 || limit > 500) throw new Error(`Invalid ${key} setting`);
   return limit;
 }
 

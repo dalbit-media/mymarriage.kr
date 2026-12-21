@@ -2,10 +2,9 @@
 
 import { Sparkles, X } from "lucide-react";
 import { type FormEvent, useEffect, useRef, useState, useSyncExternalStore } from "react";
-import PaymentModal from "./payment-modal";
 import styles from "./support-widget.module.css";
 
-type Message = {role:"user"|"assistant";text:string;source?:"script"|"ai"|"human";handoff?:"community";warning?:string};
+type Message = {role:"user"|"assistant";text:string;source?:"script"|"ai"|"human";handoff?:"community"};
 type Thread = {id:string;hasTurns:boolean;ended:boolean};
 const storageKey = "na-ui-gyeol-support-history";
 const consentKey = "na-ui-gyeol-support-consent-v2";
@@ -48,8 +47,7 @@ function readMessages(value:string):{messages:Message[];invalid:boolean} {
     const parsed:unknown = JSON.parse(value);
     if (!Array.isArray(parsed)) return {messages:[],invalid:true};
     const messages = parsed.filter((item):item is Message=>Boolean(item && typeof item === "object" &&
-      (item.role === "user" || item.role === "assistant") && typeof item.text === "string" && item.text.length <= 2000 &&
-      (item.warning === undefined || (typeof item.warning === "string" && item.warning.length <= 500))));
+      (item.role === "user" || item.role === "assistant") && typeof item.text === "string" && item.text.length <= 2000));
     return {messages:messages.slice(-40),invalid:messages.length!==parsed.length};
   } catch {return {messages:[],invalid:true};}
 }
@@ -86,9 +84,7 @@ export default function SupportWidget({enabled,openChatUrl}:{enabled:boolean;ope
   const [pending,setPending] = useState(false);
   const [error,setError] = useState("");
   const [storageError,setStorageError] = useState("");
-  const [limited,setLimited] = useState(false);
   const [handoffError,setHandoffError] = useState(false);
-  const [paymentOpen,setPaymentOpen] = useState(false);
   const [consentError,setConsentError] = useState("");
   const [consentPending,setConsentPending] = useState(false);
   const [ratingOpen,setRatingOpen] = useState(false);
@@ -171,7 +167,7 @@ export default function SupportWidget({enabled,openChatUrl}:{enabled:boolean;ope
       setTemporaryConsent(false);
       setConsentError(`${remoteError ? `${remoteError} ` : ""}브라우저의 동의를 삭제하지 못했습니다. 브라우저 저장소를 직접 삭제해 주세요.`);
     }
-    setInput("");setError("");setLimited(false);setHandoffError(false);setRatingOpen(false);setRatingMessage("");setRatingUnavailable(false);setConsentPending(false);
+    setInput("");setError("");setHandoffError(false);setRatingOpen(false);setRatingMessage("");setRatingUnavailable(false);setConsentPending(false);
   }
 
   function saveThread(next:Thread) {
@@ -209,20 +205,19 @@ export default function SupportWidget({enabled,openChatUrl}:{enabled:boolean;ope
     const controller = new AbortController();
     const typingDelay = new Promise<void>(resolve=>window.setTimeout(resolve,600));
     chatRequest.current=controller;
-    save(next);setInput("");setPending(true);setError("");setLimited(false);setHandoffError(false);
+    save(next);setInput("");setPending(true);setError("");setHandoffError(false);
     try {
       const response = await fetch("/api/support/chat",{method:"POST",headers:{"content-type":"application/json","x-mymarriage-request":"1"},body:JSON.stringify({message:text,consent:true,consentVersion:2,conversationId:currentThread.id}),signal:controller.signal});
-      const result = await response.json() as {answer?:unknown;source?:unknown;error?:string;subscriptionRequired?:boolean;handoff?:unknown;warning?:unknown};
+      const result = await response.json() as {answer?:unknown;source?:unknown;error?:string;handoff?:unknown};
       await typingDelay;
       if (controller.signal.aborted) return;
       if (!response.ok || typeof result.answer !== "string" ||
           (result.source !== "script" && result.source !== "ai" && result.source !== "human")) {
-        setLimited(result.subscriptionRequired===true);
         setHandoffError(result.handoff==="community");
         setError(result.error??"답변을 불러오지 못했습니다. 다시 시도해 주세요.");
         return;
       }
-      save([...next,{role:"assistant",text:result.answer,source:result.source,handoff:result.handoff==="community"?"community":undefined,warning:typeof result.warning==="string"&&result.warning.length<=500?result.warning:undefined}]);
+      save([...next,{role:"assistant",text:result.answer,source:result.source,handoff:result.handoff==="community"?"community":undefined}]);
       saveThread({...currentThread,hasTurns:true});
     } catch (cause) {
       await typingDelay;
@@ -254,7 +249,7 @@ export default function SupportWidget({enabled,openChatUrl}:{enabled:boolean;ope
     } catch {
       setTemporary([]);setStorageError("저장된 대화를 지우지 못했습니다. 브라우저 저장소를 확인해 주세요.");
     }
-    setError("");setLimited(false);setHandoffError(false);
+    setError("");setHandoffError(false);
   }
 
   function suggest(question:string) {
@@ -269,7 +264,7 @@ export default function SupportWidget({enabled,openChatUrl}:{enabled:boolean;ope
       {!chatConsented?<div className={styles.consent}>
         <h2>대화 시작 전 확인해 주세요</h2>
         <p>동의 후 새 대화의 질문·답변과 선택한 별점은 상담 개선과 주간 지표 분석을 위해 서버에 보관되며 운영팀이 검토합니다. 30일 후 고객지원 요청이나 관리자 접속 시 삭제됩니다. 공개 답변에는 검토 후 활용될 수 있습니다.</p>
-        <p>대화는 이 브라우저에도 저장되며 로그아웃해도 남습니다. 이용 횟수 관리를 위해 계정 또는 기기 기준 이용 기록이 일정 기간 보관됩니다. 이전 동의로 나눈 대화는 서버에 소급 제공되지 않습니다.</p>
+        <p>대화는 이 브라우저에도 저장되며 로그아웃해도 남습니다. 이전 동의로 나눈 대화는 서버에 소급 제공되지 않습니다.</p>
         <p>외부 AI가 사용되는 경우 질문 원문 없이 문의 주제와 공개 안내만 전달될 수 있습니다. 개인정보와 결제정보는 입력하지 마세요. 동의를 철회하면 이 기기의 서버 대화가 삭제됩니다. 이전에 별도로 제공한 답변과 이미 검토해 등록한 공개 답변은 남을 수 있습니다. 브라우저 대화는 별도로 지워 주세요.</p>
         <button type="button" disabled={consentPending} onClick={()=>void startChat()}>동의하고 대화 시작</button>
         {(messages.length>0||stored.invalid)&&<button className={styles.consentClear} type="button" onClick={clearHistory}>저장된 대화 지우기</button>}
@@ -280,7 +275,7 @@ export default function SupportWidget({enabled,openChatUrl}:{enabled:boolean;ope
       <p className={styles.notice}>나결은 디지털 상담 도우미예요. 개인정보와 결제정보는 입력하지 마세요.</p>
       <div className={styles.messages} role="log" aria-live="polite">
         {!messages.length&&<div className={styles.welcome}><div className={styles.agentMessage}><NagyeolAvatar className={styles.avatarSmall}/><div className={styles.botMessage}><p>안녕하세요, 나결이에요.<br/>좋은 인연을 찾는 길, 궁금한 것부터 편하게 이야기해 주세요.</p></div></div><div className={styles.suggestions}><button type="button" onClick={()=>suggest("어떻게 시작하나요?")}>처음 이용해요</button><button type="button" onClick={()=>suggest("멤버십 가격이 얼마인가요?")}>멤버십 안내</button><button type="button" onClick={()=>suggest("결혼 고민이 있어요")}>결혼 고민</button><button type="button" onClick={()=>suggest("파트너 커미션은 얼마인가요?")}>파트너 안내</button></div></div>}
-        {messages.map((message,index)=>message.role==="user"?<div key={index} className={styles.userMessage}><p>{message.text}</p></div>:<div key={index} className={styles.agentMessage}><NagyeolAvatar className={styles.avatarSmall}/><div className={styles.botMessage}><p>{message.text}</p>{message.source==="ai"&&<small>AI 일반 안내 · 정확한 내용은 고객센터에서 확인하세요</small>}{message.warning&&<small className={styles.aiWarning} role="status">{message.warning}</small>}{message.handoff==="community"&&openChatUrl&&<OpenChatHandoff url={openChatUrl}/>}</div></div>)}
+        {messages.map((message,index)=>message.role==="user"?<div key={index} className={styles.userMessage}><p>{message.text}</p></div>:<div key={index} className={styles.agentMessage}><NagyeolAvatar className={styles.avatarSmall}/><div className={styles.botMessage}><p>{message.text}</p>{message.source==="ai"&&<small>AI 답변</small>}{message.handoff==="community"&&openChatUrl&&<OpenChatHandoff url={openChatUrl}/>}</div></div>)}
         {pending&&<div className={styles.agentMessage} role="status"><NagyeolAvatar className={styles.avatarSmall}/><div className={`${styles.botMessage} ${styles.typing}`}><span className={styles.srOnly}>나결이 답변을 준비하고 있어요</span><span className={styles.typingDots} aria-hidden="true"><i/><i/><i/></span></div></div>}
         <div ref={messagesEnd} aria-hidden="true"/>
       </div>
@@ -290,13 +285,10 @@ export default function SupportWidget({enabled,openChatUrl}:{enabled:boolean;ope
       {stored.invalid&&<p className={styles.error}>저장된 일부 대화를 읽을 수 없습니다. 브라우저 저장소를 확인해 주세요.</p>}
       {error&&<p className={styles.error} role="alert">{error}</p>}
       {handoffError&&openChatUrl&&<div className={styles.handoffError}><OpenChatHandoff url={openChatUrl}/></div>}
-      {limited&&<button className={styles.upgrade} type="button" onClick={()=>{setOpen(false);setPaymentOpen(true);}}>멤버십 알아보기</button>}
       {thread?.ended?<div className={styles.rating}><p role="status">{ratingMessage||"상담이 종료됐어요."}</p><button type="button" onClick={()=>{saveThread({id:crypto.randomUUID(),hasTurns:false,ended:false});setRatingMessage("");}}>새 대화 시작</button></div>:<form className={styles.composer} onSubmit={submit}><label className={styles.srOnly} htmlFor="support-question">고객지원 질문</label><input ref={questionInput} id="support-question" value={input} onChange={event=>setInput(event.target.value)} placeholder="나결에게 물어보세요" maxLength={500}/><button ref={sendButton} type="submit" disabled={pending||!input.trim()}>보내기</button></form>}
       {ratingOpen&&thread&&!thread.ended&&<div className={styles.rating}><p>상담은 어떠셨나요? 별 하나로 평가해 주세요.</p><div role="group" aria-label="상담 만족도">{[1,2,3,4,5].map(star=><button type="button" key={star} aria-label={`${star}점`} disabled={ratingPending} onClick={()=>void rateConversation(star)}>★</button>)}</div>{ratingMessage&&<p role="alert">{ratingMessage}</p>}{ratingUnavailable&&<button type="button" onClick={()=>{saveThread({id:crypto.randomUUID(),hasTurns:false,ended:false});setRatingOpen(false);setRatingMessage("");setRatingUnavailable(false);}}>새 대화 시작</button>}</div>}
       {thread?.hasTurns&&!thread.ended&&<div className={styles.footer}><button type="button" disabled={pending||ratingPending} onClick={()=>setRatingOpen(!ratingOpen)}>대화 마치기</button></div>}
-      <small className={styles.limitNote}>무료 이용은 하루 질문 수가 제한됩니다. 결제·계정 관련 문의는 고객센터를 이용하세요.</small>
       </>}
     </section>}
-    <PaymentModal open={paymentOpen} mode="membership" onClose={()=>setPaymentOpen(false)}/>
   </>;
 }

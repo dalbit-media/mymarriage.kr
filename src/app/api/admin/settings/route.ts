@@ -42,7 +42,7 @@ export async function PUT(request: Request) {
   if ([...Object.keys(values), ...reset, ...clear].some((key) => !isRuntimeSettingKey(key))) {
     return NextResponse.json({ error: "지원하지 않는 설정 항목입니다." }, { status: 400 });
   }
-  if (clear.some(key => ["SUPPORT_ENABLED", "SUPPORT_AI_ENABLED", "SUPPORT_FREE_DAILY_LIMIT", "SUPPORT_AI_DAILY_LIMIT", "OPENROUTER_MODEL"].includes(key))) {
+  if (clear.some(key => ["SUPPORT_ENABLED", "SUPPORT_AI_ENABLED", "SUPPORT_AI_DAILY_LIMIT", "OPENROUTER_MODEL"].includes(key))) {
     return NextResponse.json({ error: "고객지원 필수 설정은 비울 수 없습니다. 기본값으로 되돌려 주세요." }, { status: 400 });
   }
   for (const [key, value] of Object.entries(values)) {
@@ -52,9 +52,8 @@ export async function PUT(request: Request) {
     if (["ENGAGEMENT_BASELINES_ENABLED", "SUPPORT_ENABLED", "SUPPORT_AI_ENABLED"].includes(key) && value !== "true" && value !== "false") {
       return NextResponse.json({ error: "사용 여부는 true 또는 false로 설정해 주세요." }, { status: 400 });
     }
-    if ((key === "SUPPORT_FREE_DAILY_LIMIT" && (!/^\d+$/.test(value) || Number(value) < 1 || Number(value) > 100)) ||
-        (key === "SUPPORT_AI_DAILY_LIMIT" && (!/^\d+$/.test(value) || Number(value) > 500))) {
-      return NextResponse.json({ error: "무료 질문 수는 1~100, AI 호출 수는 0~500으로 입력해 주세요." }, { status: 400 });
+    if (key === "SUPPORT_AI_DAILY_LIMIT" && (!/^\d+$/.test(value) || Number(value) > 500)) {
+      return NextResponse.json({ error: "AI 호출 수는 0~500으로 입력해 주세요." }, { status: 400 });
     }
     if (key === "OPENROUTER_MODEL" && !/^[a-z0-9][a-z0-9._-]*\/[a-z0-9][a-z0-9._:-]*$/i.test(value)) {
       return NextResponse.json({ error: "OpenRouter 모델 ID 형식이 올바르지 않습니다." }, { status: 400 });

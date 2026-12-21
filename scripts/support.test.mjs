@@ -26,7 +26,7 @@ function request(path, method, body, headers = {}) {
   });
 }
 
-test("reviewed answers, daily limits, safe AI fallback, and consented feedback", async () => {
+test("unlimited scripted chat, capped AI fallback, and consented feedback", async () => {
   const db = new DatabaseSync(":memory:");
   const oldDatabase = globalThis.matchmakerDatabase;
   const oldVersion = globalThis.matchmakerDatabaseSchemaVersion;
@@ -87,11 +87,11 @@ test("reviewed answers, daily limits, safe AI fallback, and consented feedback",
     assert.equal(unanswered.source,"human");
     assert.equal(unanswered.handoff,"community");
     assert.match(unanswered.answer,/말씀해 주셔서/);
-    assert.match(unanswered.warning,/AI 상담.*설정되지/);
+    assert.equal(unanswered.warning,undefined);
     assert.equal(db.prepare("SELECT COUNT(*) AS count FROM support_usage").get().count,0);
     const membershipFallback = await (await ask("멤버십에 관한 다른 궁금증")).json();
     assert.match(membershipFallback.answer,/1개월권.*3개월권/);
-    assert.match(membershipFallback.warning,/AI 상담.*설정되지/);
+    assert.equal(membershipFallback.warning,undefined);
     currentUser = null;
     assert.equal((await create({})).status,401);
     currentUser = {id:"client"};
@@ -111,8 +111,12 @@ test("reviewed answers, daily limits, safe AI fallback, and consented feedback",
     assert.match(price.answer,/49,000원/);
     assert.match(price.answer,/132,300원.*235,200원/);
     response = await ask("파트너 커미션은 얼마인가요?");
-    assert.equal(response.status,429);
-    assert.equal((await response.json()).handoff,"community");
+    assert.equal(response.status,200);
+    assert.equal((await response.json()).source,"script");
+    for (let i=0;i<10;i++) {
+      const continued = await (await ask("이용 요금이 궁금해요")).json();
+      assert.equal(continued.source,"script");
+    }
     response = await ask("상대에게 폭력을 당했어요");
     assert.equal(response.status,200);
     assert.match((await response.json()).answer,/112/);
@@ -147,7 +151,8 @@ test("reviewed answers, daily limits, safe AI fallback, and consented feedback",
     identity = {subject:"visitor:two",paid:false,token:"fixture",newToken:false};
     const clarification = await (await ask("그 외 일반적인 질문")).json();
     assert.equal(clarification.source,"human");
-    assert.match(clarification.warning,/AI 상담.*설정되지/);
+    assert.equal(clarification.warning,undefined);
+    assert.equal(clarification.handoff,"community");
     values.SUPPORT_AI_ENABLED = "true";
     values.OPENROUTER_API_KEY = "";
     console.error = ()=>{};
@@ -155,7 +160,7 @@ test("reviewed answers, daily limits, safe AI fallback, and consented feedback",
     assert.equal(unavailable.status,200);
     const unavailableResult = await unavailable.json();
     assert.equal(unavailableResult.handoff,"community");
-    assert.match(unavailableResult.warning,/AI 상담이 설정되지/);
+    assert.equal(unavailableResult.warning,undefined);
     assert.ok(unavailableResult.answer);
     assert.equal(db.prepare("SELECT count FROM support_usage WHERE subject = ?").get(identity.subject),undefined);
     values.OPENROUTER_API_KEY = "fixture-key";
@@ -168,9 +173,17 @@ test("reviewed answers, daily limits, safe AI fallback, and consented feedback",
       sent = JSON.parse(options.body);
       return Response.json({choices:[{message:{content:"일반적인 멤버십 안내입니다."}}]});
     };
+    values.SUPPORT_AI_DAILY_LIMIT = "0";
+    const disabledByLimit = await (await ask("등록되지 않은 질문")).json();
+    assert.equal(disabledByLimit.handoff,"community");
+    assert.equal(disabledByLimit.warning,undefined);
+    assert.equal(calls,0);
+    assert.equal((await (await ask("이용 요금이 궁금해요")).json()).source,"script");
+    values.SUPPORT_AI_DAILY_LIMIT = "1";
     response = await ask("멤버십에 대해 PRIVATE-SECRET-QUESTION 궁금해요");
     assert.deepEqual(await response.json(),{answer:"일반적인 멤버십 안내입니다.",source:"ai"});
     assert.equal(calls,1);
+    assert.equal(db.prepare("SELECT count FROM support_ai_usage WHERE day = ?").get(support.supportDay()).count,1);
     assert.equal(JSON.stringify(sent).includes("PRIVATE-SECRET-QUESTION"),false);
     assert.equal(JSON.stringify(sent).includes("사진 공개 안내"),false);
     assert.equal(sent.messages[1].content.includes("멤버십과 결제"),true);
@@ -198,9 +211,10 @@ test("reviewed answers, daily limits, safe AI fallback, and consented feedback",
     const exhausted = await (await ask("알 수 없는 다른 질문")).json();
     assert.equal(exhausted.source,"human");
     assert.equal(exhausted.handoff,"community");
-    assert.match(exhausted.warning,/이용 한도/);
+    assert.equal(exhausted.warning,undefined);
     assert.equal(db.prepare("SELECT count FROM support_usage WHERE subject = ?").get(identity.subject),undefined);
     assert.equal(calls,1);
+    assert.equal((await (await ask("이용 요금이 궁금해요")).json()).source,"script");
     await assert.rejects(support.requestSupportAI("private user text"),/Invalid support topic/);
     assert.equal((await feedback.POST(request("/api/support/feedback","POST",{question:"문의",answer:"답변",consent:false}))).status,400);
     assert.equal(db.prepare("SELECT COUNT(*) AS count FROM support_feedback").get().count,0);
@@ -217,9 +231,9 @@ test("reviewed answers, daily limits, safe AI fallback, and consented feedback",
     assert.equal(response.status,200);
     const failed = await response.json();
     assert.equal(failed.handoff,"community");
-    assert.match(failed.warning,/AI 안내를 불러오지 못했어요/);
+    assert.equal(failed.warning,undefined);
     assert.ok(failed.answer);
-    assert.equal(db.prepare("SELECT count FROM support_usage WHERE subject = ?").get(identity.subject).count,0);
+    assert.equal(db.prepare("SELECT count FROM support_usage WHERE subject = ?").get(identity.subject),undefined);
     assert.deepEqual(db.prepare("PRAGMA foreign_key_check").all(),[]);
   } finally {
     globalThis.matchmakerDatabase = oldDatabase;
@@ -265,7 +279,7 @@ test("나결의 검토된 답변은 다양한 상담을 다루고 애매한 질�
   assert.equal(support.findSupportAnswer(reviewed,"첫 만남 장소 추천"),"운영팀의 검토 답변");
 });
 
-test("상담은 공감하며 반복을 피하고 AI 설정과 실패를 안내한다", async () => {
+test("상담은 공감하며 반복을 피하고 필요할 때 커뮤니티를 안내한다", async () => {
   const db = new DatabaseSync(":memory:");
   const oldDatabase = globalThis.matchmakerDatabase;
   const oldVersion = globalThis.matchmakerDatabaseSchemaVersion;
@@ -302,7 +316,8 @@ test("상담은 공감하며 반복을 피하고 AI 설정과 실패를 안내�
     const unknown = [];
     for (const question of ["처음 보는 질문 하나","처음 보는 질문 둘","처음 보는 질문 셋","처음 보는 질문 넷"]) {
       const result = await ask(question);
-      assert.match(result.warning,/AI 상담.*설정되지/);
+      assert.equal(result.warning,undefined);
+      assert.equal(result.handoff,"community");
       assert.ok(result.answer);
       unknown.push(result.answer);
     }
@@ -320,7 +335,8 @@ test("상담은 공감하며 반복을 피하고 AI 설정과 실패를 안내�
     assert.equal(ai.source,"ai");
     assert.equal(repeated.source,"human");
     assert.notEqual(repeated.answer,ai.answer);
-    assert.match(repeated.warning,/반복/);
+    assert.equal(repeated.warning,undefined);
+    assert.equal(repeated.handoff,"community");
     assert.equal(calls,2);
     const known = await ask("안녕하세요");
     const repeatedKnown = await ask("안녕하세요");
@@ -479,16 +495,14 @@ test("새 동의로 저장된 상담은 별점과 주간 지표에 반영되고 
   }
 });
 
-test("support identity uses a persistent anonymous cookie and paid membership", async () => {
+test("support identity uses a persistent anonymous cookie", async () => {
   let currentUser = null;
   let token;
   const identity = load("../src/lib/support-identity.ts", {
     "next/headers":{cookies:async()=>({get:()=>token?{value:token}:undefined})},
     "./session":{getCurrentUser:async()=>currentUser},
-    "./membership":{getMembershipStatus:id=>({active:id==="paid"})},
   });
   const first = await identity.getSupportIdentity();
-  assert.equal(first.paid,false);
   assert.equal(first.newToken,true);
   assert.equal(first.token.length,43);
   const response = nextServer.NextResponse.json({ok:true});
@@ -500,7 +514,6 @@ test("support identity uses a persistent anonymous cookie and paid membership", 
   assert.equal(again.newToken,false);
   currentUser = {id:"paid"};
   const paid = await identity.getSupportIdentity();
-  assert.equal(paid.paid,true);
   assert.equal(paid.subject,"user:paid");
   assert.equal(identity.supportConversationOwner(first),identity.supportConversationOwner(paid));
 });
@@ -524,12 +537,13 @@ test("admin support settings validate limits and never return saved API keys", a
     });
     const save = (values,clear=[])=>route.PUT(request("/api/admin/settings","PUT",{values,reset:[],clear}));
     for (const values of [
-      {SUPPORT_FREE_DAILY_LIMIT:"0"}, {SUPPORT_AI_DAILY_LIMIT:"501"},
+      {SUPPORT_AI_DAILY_LIMIT:"501"},
       {SUPPORT_AI_ENABLED:"yes"}, {OPENROUTER_MODEL:"not a model"},
       {SUPPORT_OPEN_CHAT_URL:"javascript:alert(1)"}, {SUPPORT_OPEN_CHAT_URL:"https://user:password@example.com/"},
     ]) assert.equal((await save(values)).status,400);
-    assert.equal((await save({},["SUPPORT_FREE_DAILY_LIMIT"])).status,400);
-    const response = await save({OPENROUTER_API_KEY:"fixture-private-key",SUPPORT_AI_ENABLED:"true",SUPPORT_FREE_DAILY_LIMIT:"8"});
+    assert.equal((await save({},["SUPPORT_AI_DAILY_LIMIT"])).status,400);
+    assert.equal(settings.getAdminRuntimeSettings().some(setting=>setting.key==="SUPPORT_FREE_DAILY_LIMIT"),false);
+    const response = await save({OPENROUTER_API_KEY:"fixture-private-key",SUPPORT_AI_ENABLED:"true",SUPPORT_AI_DAILY_LIMIT:"8"});
     assert.equal(response.status,200);
     const result = await response.text();
     assert.equal(result.includes("fixture-private-key"),false);

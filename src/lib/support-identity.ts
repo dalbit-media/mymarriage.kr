@@ -3,7 +3,6 @@ import "server-only";
 import { createHash, randomBytes } from "node:crypto";
 import { cookies } from "next/headers";
 import type { NextResponse } from "next/server";
-import { getMembershipStatus } from "./membership";
 import { getCurrentUser } from "./session";
 
 const cookieName = "na-ui-gyeol-support";
@@ -13,7 +12,7 @@ export async function getSupportIdentity() {
   const existing = (await cookies()).get(cookieName)?.value;
   const token = existing && /^[A-Za-z0-9_-]{43}$/.test(existing) ? existing : randomBytes(32).toString("base64url");
   const subject = user ? `user:${user.id}` : `visitor:${createHash("sha256").update(token).digest("hex")}`;
-  return { subject, token, newToken: token !== existing, paid: user ? getMembershipStatus(user.id).active : false };
+  return { subject, token, newToken: token !== existing };
 }
 
 export function setSupportCookie(response:NextResponse, identity:Awaited<ReturnType<typeof getSupportIdentity>>) {
