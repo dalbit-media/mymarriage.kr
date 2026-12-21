@@ -36,7 +36,7 @@ export default function OnlineFairPage(){
   return <div className={styles.page}>
     <SiteHeader />
     <main>
-      <section className={styles.intro}><div><p className={styles.eyebrow}>NAUIGYEOL ONLINE FAIR</p><h1>온라인 박람회</h1></div><div><p>결혼을 만드는 모든 사람을 한곳에서 만나보세요. 장소부터 꽃 한 송이, 여행과 음악까지 필요한 파트너를 직접 비교하고 연락할 수 있습니다.</p><a href="#partners">업체 둘러보기 <span>↓</span></a><ShareButton title="온라인 결혼 박람회 | 나의결혼" description="결혼 준비에 필요한 웨딩 파트너를 한곳에서 비교하고 직접 만나보세요." path="/online-fair" image="/online-fair/opengraph-image" label="박람회 공유하기" tone="dark" /></div></section>
+      <section className={styles.intro}><div><p className={styles.eyebrow}>NAUIGYEOL ONLINE FAIR</p><h1>온라인 박람회</h1></div><div><p>결혼을 만드는 모든 사람을 한곳에서 만나보세요. 장소부터 꽃 한 송이, 여행과 음악까지 필요한 파트너를 직접 비교하고 연락할 수 있습니다.</p><a href="#partners">업체 둘러보기 <span>↓</span></a><ShareButton title="온라인 결혼 박람회 | 나의결혼" description="결혼 준비에 필요한 웨딩 파트너를 한곳에서 비교하고 직접 만나보세요." path="/online-fair" tone="dark" /></div></section>
       <section className={styles.directory} id="partners">
         <div className={styles.directoryHeading}><div><p className={styles.eyebrow}>WEDDING PARTNERS</p><h2>결혼 준비의 모든 파트너</h2></div><p><strong>{ranked.length}</strong>개의 업체를 만나보세요</p></div>
         <div className={styles.filters} role="group" aria-label="업종 필터"><ListFilter className={styles.filterIcon} aria-hidden="true"/><button type="button" className={active==="전체"?styles.active:""} aria-pressed={active==="전체"} onClick={()=>setActive("전체")}>전체</button>{categories.map(category=><button type="button" className={active===category?styles.active:""} aria-pressed={active===category} onClick={()=>setActive(category)} key={category}>{category}</button>)}</div>

@@ -7,6 +7,7 @@ import { isPartner } from "../../lib/partner-access";
 import { getCurrentUser } from "../../lib/session";
 import { isFullAdminMode } from "../../lib/admin-view";
 import { getSiteUrl } from "../site-config";
+import ShareButton from "../share-button";
 import styles from "./admin.module.css";
 
 type PartnerSummary = {
@@ -64,6 +65,7 @@ function PartnerDashboard({ userId }: { userId: string }) {
       <div><p className={styles.eyebrow}>파트너 센터</p><h1>파트너 센터</h1></div>
       <p>{partner ? <>내 소개 링크 <code>{getSiteUrl()}/r/{partner.code}</code> · 내 커미션 {partner.commission_percent}% · </> : <>파트너 계정이 아직 연결되지 않았습니다. <Link href="/partner">파트너 등록</Link> · </>}<Link href="/admin/referrals">소개 고객 관리</Link></p>
     </header>
+    {partner && <ShareButton title="나의결혼 · 좋은 인연의 시작" description="합리적인 비용으로 진지한 만남을 시작해 보세요." path={`${getSiteUrl()}/r/${partner.code}`} />}
     <section className={styles.metrics} aria-label="파트너 성과 요약">
       {metrics.map((metric) => <Link className={styles.metric} href={metric.href} key={metric.label}>
         <span>{metric.label}</span><strong>{typeof metric.value === "number" ? metric.value.toLocaleString("ko-KR") : metric.value}</strong><small>{metric.note}</small>

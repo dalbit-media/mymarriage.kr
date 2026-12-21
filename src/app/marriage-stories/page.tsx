@@ -49,7 +49,7 @@ export default function MarriageStoriesPage() {
         <div><p className={styles.eyebrow}>MARRIAGE STORIES</p><h1>결혼 이야기</h1></div>
         <div className={styles.heroCopy}><p>좋은 사람을 찾는 순간부터 오래 함께 사는 날들까지. 결혼의 선택 앞에서 실제로 도움이 되는 질문과 대화를 단계별로 담았습니다.</p><strong>10개의 단계 · {stories.length}개의 깊이 있는 이야기</strong></div>
       </section>
-      <div className={styles.collectionShare}><ShareButton title="결혼 이야기 | 나의결혼" description="좋은 만남에서 오래 함께 사는 법까지, 결혼의 모든 단계를 위한 현실적인 이야기." path="/marriage-stories" image="/marriage-stories/opengraph-image" label="이야기 공유하기" /></div>
+      <div className={styles.collectionShare}><ShareButton title="결혼 이야기 | 나의결혼" description="좋은 만남에서 오래 함께 사는 법까지, 결혼의 모든 단계를 위한 현실적인 이야기." path="/marriage-stories" /></div>
       <nav className={styles.stageNav} aria-label="결혼 단계별 이야기">
         {storyStages.map((stage, index) => <a href={`#${stage.id}`} key={stage.id}>{String(index + 1).padStart(2, "0")} {stage.label}</a>)}
       </nav>

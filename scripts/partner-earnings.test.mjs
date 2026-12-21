@@ -27,10 +27,13 @@ test("partner page shows correctly calculated, explicitly hypothetical bonus sce
     "../../lib/payment-plans": plans,
     "../../lib/session": { getCurrentUser: async () => null },
     "../brand-logo": { __esModule: true, default: () => null },
+    "../share-button": { __esModule: true, default: ({ path }) => `공유 링크: ${path}` },
+    "../social-preview": { socialMetadata: () => ({}) },
     "./join-button": { __esModule: true, default: () => null },
     "./partner.module.css": { __esModule: true, default: {} },
   });
   const html = renderToStaticMarkup(await page.default());
+  assert.match(html, /공유 링크: \/partner/);
   assert.match(html, /<h1>링크 공유로 시작해,<br\/><em>평생 커미션을<\/em><br\/>쌓아가는 비즈니스\.<\/h1>/);
   assert.match(html, /파트너 등록 후 나만의 소개 링크를 공유하세요\. 링크로 연결된 고객이 유료 결제할 때마다 커미션이 적립됩니다/);
   assert.match(html, /<strong>10<small>%\+<\/small><\/strong><span>기본 커미션<br\/><b>유료 결제마다<\/b><\/span>/);

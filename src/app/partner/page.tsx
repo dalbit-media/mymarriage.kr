@@ -5,6 +5,8 @@ import { getDatabase } from "../../lib/database";
 import { membershipPlans, partnerCommissionRate } from "../../lib/payment-plans";
 import { getCurrentUser } from "../../lib/session";
 import BrandLogo from "../brand-logo";
+import ShareButton from "../share-button";
+import { socialMetadata } from "../social-preview";
 import JoinButton from "./join-button";
 import styles from "./partner.module.css";
 
@@ -20,7 +22,7 @@ export const metadata: Metadata = {
   title: "파트너 프로그램 · 내 속도로 쌓는 장기 비즈니스",
   description,
   alternates: { canonical: "/partner" },
-  openGraph: { title: "나의결혼 파트너 프로그램", description, url: "/partner" },
+  ...socialMetadata({ title: "나의결혼 파트너 프로그램", description, path: "/partner", imagePath: "/partner/opengraph-image" }),
 };
 
 const benefits = [
@@ -67,6 +69,8 @@ export default async function PartnerPage() {
           <p className={styles.lead}>파트너 등록 후 나만의 소개 링크를 공유하세요. 링크로 연결된 고객이 유료 결제할 때마다 커미션이 적립됩니다. 본업과 일상에 맞춰 내 속도로 오래 이어가세요.</p>
           <div className={styles.actions}>{action}<a className={styles.textLink} href="#commission">커미션 구조 알아보기 <ArrowUpRight size={17} aria-hidden="true"/></a></div>
           <p className={styles.heroNote}><Check size={15} aria-hidden="true"/>무료 파트너 등록 <span/>매칭 프로필 작성 없이 시작</p>
+          <ShareButton title="나의결혼 파트너 프로그램" description={description} path="/partner" />
+          <p className={styles.shareNote}>이 링크는 파트너 프로그램 안내용입니다. 고객 소개 실적을 위한 나만의 링크는 파트너 센터에서 공유하세요.</p>
         </div>
         <aside className={styles.modelCard} aria-label="파트너 커미션 구조">
           <p>LONG-TERM PARTNERSHIP</p>
