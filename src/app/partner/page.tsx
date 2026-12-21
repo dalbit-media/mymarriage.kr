@@ -27,7 +27,7 @@ export const metadata: Metadata = {
 
 const benefits = [
   { icon: Clock3, title: "내 일정, 내 속도로", text: "본업과 일상을 유지하면서 시작하세요. 콘텐츠, 커뮤니티, 지인 소개 등 나에게 맞는 방식과 활동 규모를 선택할 수 있습니다." },
-  { icon: InfinityIcon, title: "한 번의 소개, 오래가는 관계", text: "소개 고객과의 연결에는 기간 제한이 없습니다. 고객이 유료 멤버십을 다시 결제하면 같은 소개 관계로 커미션이 이어집니다." },
+  { icon: InfinityIcon, title: "한 번의 소개, 오래가는 관계", text: "소개 고객과의 연결에는 기간 제한이 없습니다. 코드 없는 재결제에는 기존 소개 관계가 적용됩니다." },
   { icon: ChartNoAxesCombined, title: "숫자로 확인하는 운영", text: "소개 링크, 신규 가입, 프로필 작성, 결제와 수수료 적립·지급 현황을 파트너 센터에서 확인하세요." },
   { icon: ShieldCheck, title: "신뢰를 지키는 소개", text: "서비스의 장점과 이용 조건을 정직하게 안내하세요. 파트너 센터에는 고객의 상세 프로필과 연락처가 공개되지 않습니다." },
 ];
@@ -40,9 +40,9 @@ const steps = [
 ];
 
 const questions = [
-  { question: "평생 커미션은 어떤 의미인가요?", answer: "한 번 연결된 소개 고객에 대해 소개 관계의 기간 제한을 두지 않는다는 뜻입니다. 그 고객이 유료 멤버십을 결제할 때마다 최소 10%가 적립됩니다. 무료 이용, 미결제 또는 이용을 중단한 기간에는 커미션이 발생하지 않으며, 이후 재결제하면 다시 적립됩니다." },
-  { question: "매달 자동으로 결제되고 수익이 보장되나요?", answer: "아닙니다. 현재 멤버십은 1개월권·3개월권이며 자동 갱신 상품이 아닙니다. 커미션은 실제로 승인된 결제가 있어야 발생합니다. 고객 수와 유지 기간, 결제 여부에 따라 수익이 달라지며 고정 수입이나 수익을 보장하지 않습니다." },
-  { question: "소개 링크는 언제 고객과 연결되나요?", answer: "고객이 소개 링크를 방문한 뒤 30일 안에 신규 계정을 만들면 소개 관계가 연결됩니다. 이미 가입한 계정에는 소급 적용되지 않으며, 처음 연결된 소개 관계가 유지됩니다." },
+  { question: "평생 커미션은 어떤 의미인가요?", answer: "한 번 연결된 소개 관계에 기간 제한을 두지 않는다는 뜻입니다. 코드 없이 결제하면 연결된 파트너에게, 프로모션 코드를 적용하면 해당 코드의 파트너에게 그 결제의 커미션이 적립됩니다. 무료 이용이나 미결제 기간에는 커미션이 발생하지 않습니다." },
+  { question: "매달 자동으로 결제되고 수익이 보장되나요?", answer: "아닙니다. 현재 멤버십은 1개월권·3개월권·6개월권이며 자동 갱신 상품이 아닙니다. 커미션은 실제로 승인된 결제가 있어야 발생합니다. 고객 수와 유지 기간, 결제 여부에 따라 수익이 달라지며 고정 수입이나 수익을 보장하지 않습니다." },
+  { question: "소개 링크와 프로모션 코드는 어떻게 적용되나요?", answer: "소개 링크 방문 후 30일 안에 신규 가입하면 첫 소개 관계가 연결됩니다. 기존 회원도 코드를 적용할 수 있으며, 코드가 적용된 결제의 커미션은 코드 파트너에게 적립됩니다. 기존 소개 관계는 변경되지 않습니다." },
   { question: "우수 성과 파트너의 추가 커미션은 어떻게 적용되나요?", answer: "유료 전환, 고객 유지와 소개 품질 등을 검토해 우수 성과 파트너에게 기본 커미션 외 추가 커미션을 제공합니다. 우대율과 적용 조건은 개별 안내하며, 안내된 비율은 이후 승인된 결제에 적용됩니다. 기본 커미션은 최소 10%입니다." },
   { question: "파트너 등록 비용이나 매칭 프로필이 필요한가요?", answer: "파트너 등록 자체에는 비용이 없고 매칭 프로필을 작성할 필요도 없습니다. 계정을 만들고 파트너 등록을 마치면 소개 링크와 파트너 센터를 이용할 수 있습니다." },
   { question: "정산과 고객 개인정보는 어디에서 확인하나요?", answer: "파트너 센터에서 수수료 적립, 지급 대기와 지급 완료 내역을 확인할 수 있습니다. 지급 일정과 세부 정산 조건은 별도 안내를 따릅니다. 고객은 익명 닉네임과 이용 진행 상태로 표시되며 상세 프로필과 연락처는 공개되지 않습니다." },
@@ -66,7 +66,7 @@ export default async function PartnerPage() {
         <div className={styles.heroCopy}>
           <p className={styles.eyebrow}>NAUI GYEOL · PARTNER PROGRAM</p>
           <h1>링크 공유로 시작해,<br/><em>평생 커미션을</em><br/>쌓아가는 비즈니스.</h1>
-          <p className={styles.lead}>파트너 등록 후 나만의 소개 링크를 공유하세요. 링크로 연결된 고객이 유료 결제할 때마다 커미션이 적립됩니다. 본업과 일상에 맞춰 내 속도로 오래 이어가세요.</p>
+          <p className={styles.lead}>파트너 등록 후 나만의 소개 링크를 공유하세요. 소개 관계 또는 프로모션 코드로 귀속된 유료 결제에 커미션이 적립됩니다. 본업과 일상에 맞춰 내 속도로 오래 이어가세요.</p>
           <div className={styles.actions}>{action}<a className={styles.textLink} href="#commission">커미션 구조 알아보기 <ArrowUpRight size={17} aria-hidden="true"/></a></div>
           <p className={styles.heroNote}><Check size={15} aria-hidden="true"/>무료 파트너 등록 <span/>매칭 프로필 작성 없이 시작</p>
           <ShareButton title="나의결혼 파트너 프로그램" description={description} path="/partner" />
@@ -75,7 +75,7 @@ export default async function PartnerPage() {
         <aside className={styles.modelCard} aria-label="파트너 커미션 구조">
           <p>LONG-TERM PARTNERSHIP</p>
           <div className={styles.rate}><strong>{commissionPercent}<small>%+</small></strong><span>기본 커미션<br/><b>유료 결제마다</b></span></div>
-          <div className={styles.relationship}><Link2 size={22} aria-hidden="true"/><div><strong>소개는 한 번, 관계는 오래</strong><p>연결된 고객의 유료 결제마다, 기간 제한 없이.</p></div></div>
+          <div className={styles.relationship}><Link2 size={22} aria-hidden="true"/><div><strong>소개는 한 번, 관계는 오래</strong><p>소개 관계에는 기간 제한이 없습니다.</p></div></div>
           <ol className={styles.timeline}><li><span>첫 유료 결제</span><b>커미션 적립</b></li><li><span>다음 유료 결제</span><b>다시 적립</b></li><li><span>그 이후에도</span><InfinityIcon size={24} aria-label="소개 관계에 기간 제한 없음"/></li></ol>
           <p className={styles.rewardNote}><TrendingUp size={18} aria-hidden="true"/>우수 성과 파트너는 추가 커미션</p>
           <small className={styles.modelNote}>실제 유료 결제가 있는 기간에만 적립됩니다. 고정 수입을 보장하지 않습니다.</small>
@@ -88,9 +88,9 @@ export default async function PartnerPage() {
         <div className={styles.audience}><Users size={27} aria-hidden="true"/><div><h3>사람과 신뢰를 연결하는 분께 잘 맞습니다.</h3><p>커뮤니티 운영자, 콘텐츠 크리에이터, 결혼·라이프스타일 분야 종사자, 그리고 주변의 진지한 만남을 응원하는 분까지. 고객에게 도움이 되는 소개부터 시작하세요.</p></div></div>
       </section>
       <section className={`${styles.section} ${styles.commissionSection}`} id="commission">
-        <div className={styles.sectionHeading}><p className={styles.eyebrow}>CLEAR REWARDS, LONG-TERM VALUE</p><h2>유료 이용 개월에 대해<br/>평생 최소 {commissionPercent}% 커미션.</h2><p>한 번 연결된 소개 고객이 승인된 유료 결제를 할 때마다 적립됩니다. 무료·미결제 기간은 제외되며, 재결제에도 같은 소개 관계가 유지됩니다.</p></div>
+        <div className={styles.sectionHeading}><p className={styles.eyebrow}>CLEAR REWARDS, LONG-TERM VALUE</p><h2>유료 이용 개월에 대해<br/>평생 최소 {commissionPercent}% 커미션.</h2><p>승인된 유료 결제에 적립되며 무료·미결제 기간은 제외됩니다. 코드가 적용된 결제는 코드 파트너에게, 코드 없는 결제는 기존 소개 파트너에게 귀속됩니다.</p></div>
         <div className={styles.commissionGrid}>
-          <article className={styles.baseCard}><span>모든 파트너의 기본</span><strong>{commissionPercent}%<small>최소 커미션</small></strong><ul><li><Check size={16} aria-hidden="true"/>소개 관계에 기간 제한 없음</li><li><Check size={16} aria-hidden="true"/>1개월권·3개월권 결제 모두 적용</li><li><Check size={16} aria-hidden="true"/>유료 재결제에도 계속 적립</li></ul></article>
+          <article className={styles.baseCard}><span>모든 파트너의 기본</span><strong>{commissionPercent}%<small>최소 커미션</small></strong><ul><li><Check size={16} aria-hidden="true"/>소개 관계에 기간 제한 없음</li><li><Check size={16} aria-hidden="true"/>1개월권·3개월권·6개월권 결제 적용</li><li><Check size={16} aria-hidden="true"/>유료 재결제에도 적용</li></ul></article>
           <article className={styles.performanceCard}><TrendingUp size={28} aria-hidden="true"/><span>우수 성과 파트너</span><h3>좋은 성과에는<br/>더 높은 커미션.</h3><p>유료 전환, 고객 유지와 소개 품질을 검토해 기본 커미션에 추가 보상을 제공합니다. 우대율과 적용 조건은 개별 안내하며, 기본 {commissionPercent}%는 유지됩니다.</p><small>추가 커미션은 안내된 비율로 이후 승인된 결제에 적용됩니다.</small></article>
         </div>
         <div className={styles.earnings}>
@@ -108,7 +108,7 @@ export default async function PartnerPage() {
             </table>
           </div>
         </div>
-        <p className={styles.finePrint}>보너스는 계산을 위한 제안 예시이며 고객 수에 따라 자동 적용되지 않습니다. 실제 우대율은 성과 검토 후 개별 안내하며, 승인된 비율은 이후 결제에 적용됩니다. 표의 고객은 해당 월에 1개월권을 결제한 소개 고객이며, 예상액은 각 결제의 수수료를 원 단위로 내림하여 계산합니다. 연 예상액은 같은 고객 수와 비율이 12개월 유지된다는 가정입니다. 멤버십은 자동 갱신되지 않으며 3개월권은 실제 결제금액을 기준으로 결제 승인 시 적립됩니다. 금액은 세전 추정 수수료로 급여나 수익을 보장하지 않습니다. 다른 파트너의 모집 자체에는 커미션이 발생하지 않습니다.</p>
+        <p className={styles.finePrint}>보너스는 계산을 위한 제안 예시이며 고객 수에 따라 자동 적용되지 않습니다. 실제 우대율은 성과 검토 후 개별 안내하며, 승인된 비율은 이후 결제에 적용됩니다. 표의 고객은 해당 월에 1개월권을 결제한 소개 고객이며, 예상액은 각 결제의 수수료를 원 단위로 내림하여 계산합니다. 연 예상액은 같은 고객 수와 비율이 12개월 유지된다는 가정입니다. 멤버십은 자동 갱신되지 않으며 수수료는 할인 후 실제 결제금액을 기준으로 적립됩니다. 코드가 적용된 결제는 코드 파트너에게, 코드 없는 결제는 기존 소개 파트너에게 귀속됩니다. 금액은 세전 추정 수수료로 급여나 수익을 보장하지 않습니다. 다른 파트너의 모집 자체에는 커미션이 발생하지 않습니다.</p>
       </section>
       <section className={styles.section} id="how">
         <div className={styles.sectionHeading}><p className={styles.eyebrow}>A SIMPLE START</p><h2>계정에서 첫 소개까지,<br/>복잡하지 않게.</h2></div>

@@ -35,7 +35,7 @@ test("partner page shows correctly calculated, explicitly hypothetical bonus sce
   const html = renderToStaticMarkup(await page.default());
   assert.match(html, /공유 링크: \/partner/);
   assert.match(html, /<h1>링크 공유로 시작해,<br\/><em>평생 커미션을<\/em><br\/>쌓아가는 비즈니스\.<\/h1>/);
-  assert.match(html, /파트너 등록 후 나만의 소개 링크를 공유하세요\. 링크로 연결된 고객이 유료 결제할 때마다 커미션이 적립됩니다/);
+  assert.match(html, /파트너 등록 후 나만의 소개 링크를 공유하세요\. 소개 관계 또는 프로모션 코드로 귀속된 유료 결제에 커미션이 적립됩니다/);
   assert.match(html, /<strong>10<small>%\+<\/small><\/strong><span>기본 커미션<br\/><b>유료 결제마다<\/b><\/span>/);
   const rows = [...html.matchAll(/<tr><th scope="row">([^<]+)<\/th><td>([^<]+)<\/td><td>([^<]+)<\/td><td>([^<]+)<\/td><td>([^<]+)<\/td><\/tr>/g)].map(match => match.slice(1));
   assert.equal(rows.length, 41);

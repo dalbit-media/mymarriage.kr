@@ -177,7 +177,7 @@ export default function InvestorRelationsPage() {
             <div className={styles.productDetails}>
               <article className={styles.detailCard}>
                 <h3>요금과 경쟁<sup className={styles.citation}><a href="#ir-note-6">[6]</a></sup></h3>
-                <p><strong>1개월 49,000원 · 3개월 129,000원</strong>의 비자동갱신 이용권입니다.</p>
+                <p><strong>1개월 49,000원 · 3개월 132,300원 · 6개월 235,200원</strong>의 비자동갱신 이용권입니다.</p>
                 <p>피치덱 기준 듀오·가연은 상담형, 커플닷넷·선우는 셀프형입니다. 나의결혼은 상세 프로필 탐색, 상호 관심, 추천 네트워크를 결합합니다.</p>
               </article>
               <article className={styles.detailCard}>

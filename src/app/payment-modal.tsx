@@ -3,7 +3,7 @@
 import { loadTossPayments } from "@tosspayments/tosspayments-sdk";
 import { WalletCards, X } from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { membershipPlans, type MembershipPlan } from "../lib/payment-plans";
 import styles from "./payment-modal.module.css";
 
@@ -33,9 +33,21 @@ export default function PaymentModal({open,mode,onClose,onMembershipAttempt,onBa
   const [authRequired,setAuthRequired]=useState(false);
   const [promoCode,setPromoCode]=useState("");
   const [promo,setPromo]=useState<PromoQuote|null>(null);
+  useEffect(()=>{
+    if(!open||mode!=="membership")return;
+    const controller=new AbortController();
+    void fetch("/api/payments/quote",{signal:controller.signal,cache:"no-store"}).then(async response=>{
+      if(!response.ok)throw new Error("소개 코드를 불러오지 못했습니다. 직접 입력해 주세요.");
+      const result=await response.json() as {promoCode?:unknown};
+      const code=result.promoCode;
+      if(typeof code==="string")setPromoCode(current=>current||code);
+    }).catch(cause=>{if(!controller.signal.aborted)setError(cause instanceof Error?cause.message:"소개 코드를 불러오지 못했습니다. 직접 입력해 주세요.");});
+    return ()=>controller.abort();
+  },[open,mode]);
   if(!open)return null;
   const plans=mode==="membership"?membershipPlans:balancePlans;
-  const selectedPrice=mode==="membership"?membershipPlans[selection as MembershipPlan].price:balancePlans[selection as keyof typeof balancePlans].price;
+  const selectedMembershipPlan=mode==="membership"?membershipPlans[selection as MembershipPlan]:null;
+  const selectedPrice=selectedMembershipPlan?selectedMembershipPlan.price:balancePlans[selection as keyof typeof balancePlans].price;
   const applyPromo=async()=>{
     setPending(true);
     setError("");
@@ -110,17 +122,24 @@ export default function PaymentModal({open,mode,onClose,onMembershipAttempt,onBa
   };
   const close=()=>{if(pending)return;setSelection(mode==="membership"?"1month":"50000");setComplete(false);setError("");setAuthRequired(false);setPromoCode("");setPromo(null);onClose();};
   return <div className={styles.backdrop} role="presentation" onMouseDown={close}>
-    <section className={styles.modal} role="dialog" aria-modal="true" aria-labelledby="payment-title" onMouseDown={event=>event.stopPropagation()}>
+    <section className={`${styles.modal} ${mode==="membership"?styles.membership:""}`} role="dialog" aria-modal="true" aria-labelledby="payment-title" onMouseDown={event=>event.stopPropagation()}>
       <button className={styles.close} type="button" aria-label="닫기" disabled={pending} onClick={close}><X aria-hidden="true"/></button>
       {complete?<div className={styles.result}><span><WalletCards aria-hidden="true"/></span><p className={styles.eyebrow}>BALANCE ADDED</p><h2 id="payment-title">광고 잔액을 충전했어요</h2><p>데모 잔액 {selectedPrice.toLocaleString()}원이 반영되었습니다. 이제 카테고리 최소 입찰가 이상으로 광고를 시작할 수 있어요.</p><button className={styles.primary} type="button" onClick={close}>광고 관리로 돌아가기</button></div>:<>
         <p className={styles.eyebrow}>{mode==="membership"?"MEMBERSHIP":"AD BALANCE"}</p>
-        <h2 id="payment-title">{mode==="membership"?"좋은 인연을 천천히 살펴보세요":"광고 예산을 충전하세요"}</h2>
-        <p>{mode==="membership"?"사진과 상세 정보, 관심 표현을 멤버십으로 이용하세요.":"충전한 데모 잔액에서 선택한 입찰가가 차감됩니다. 실제 결제는 발생하지 않습니다."}</p>
-        <div className={styles.plans}>{Object.entries(plans).map(([id,plan])=><label key={id}><input type="radio" name="payment-plan" value={id} checked={selection===id} disabled={pending} onChange={()=>{setSelection(id);setPromo(null);setError("");}}/><span><b>{plan.label}</b><small>{plan.description}</small></span><strong>{plan.price.toLocaleString()}원</strong></label>)}</div>
-        {mode==="membership"&&<div className={styles.promotion}>
-          <label htmlFor="promo-code">프로모션 코드 <small>(선택)</small></label>
-          <div className={styles.promoEntry}><input id="promo-code" value={promoCode} maxLength={32} disabled={pending} autoComplete="off" placeholder="코드 입력" onChange={event=>{setPromoCode(event.target.value);setPromo(null);setError("");}}/><button type="button" disabled={pending||!promoCode.trim()} onClick={()=>void applyPromo()}>적용</button></div>
-          {promo&&<p role="status">{promo.code} · {promo.discountPercent}% 할인 −{promo.discountAmount.toLocaleString("ko-KR")}원</p>}
+        <h2 id="payment-title">{mode==="membership"?"멤버십 선택":"광고 예산을 충전하세요"}</h2>
+        <p>{mode==="membership"?"사진과 상세 정보, 관심 표현을 이용해 보세요.":"충전한 데모 잔액에서 선택한 입찰가가 차감됩니다. 실제 결제는 발생하지 않습니다."}</p>
+        <div className={styles.plans}>{Object.entries(plans).map(([id,plan])=>{
+          const discount="regularPrice" in plan?plan.regularPrice-plan.price:0;
+          return <label key={id}><input type="radio" name="payment-plan" value={id} checked={selection===id} disabled={pending} onChange={()=>{setSelection(id);setPromo(null);setError("");}}/><span><b>{plan.label}</b><small>{discount>0?`기간 ${plan.description} · −${discount.toLocaleString("ko-KR")}원`:plan.description}</small></span><span className={styles.planPrice}>{discount>0&&"regularPrice" in plan&&<small>정가 <del>{plan.regularPrice.toLocaleString("ko-KR")}원</del></small>}<strong>{plan.price.toLocaleString("ko-KR")}원</strong></span></label>;
+        })}</div>
+        {selectedMembershipPlan&&<div className={styles.promotion}>
+          <label htmlFor="promo-code">프로모션 코드 <small>(선택 · 기간 할인 후 적용)</small></label>
+          <div className={styles.promoEntry}><input id="promo-code" value={promoCode} maxLength={32} disabled={pending} autoComplete="off" placeholder="코드 입력" onChange={event=>{setPromoCode(event.target.value.toUpperCase());setPromo(null);setError("");}}/><button type="button" disabled={pending||!promoCode.trim()} onClick={()=>void applyPromo()}>적용</button></div>
+          <div className={styles.breakdown} aria-label="멤버십 가격 내역">
+            <div><span>정가</span><span>{selectedMembershipPlan.regularPrice.toLocaleString("ko-KR")}원</span></div>
+            <div><span>기간 할인 ({Math.round((selectedMembershipPlan.regularPrice-selectedPrice)*100/selectedMembershipPlan.regularPrice)}%)</span><span>{selectedMembershipPlan.regularPrice>selectedPrice?"−":""}{(selectedMembershipPlan.regularPrice-selectedPrice).toLocaleString("ko-KR")}원</span></div>
+            <div aria-live="polite"><span>프로모션 추가 할인 {promo?`(${promo.discountPercent}%)`:"(미적용)"}</span><span>{promo?"−":""}{(promo?.discountAmount??0).toLocaleString("ko-KR")}원</span></div>
+          </div>
           <div className={styles.payable}><span>결제 예정 금액</span><strong>{(promo?.amount??selectedPrice).toLocaleString("ko-KR")}원</strong></div>
         </div>}
         <button className={styles.primary} type="button" disabled={pending} onClick={()=>void confirm()}>{pending?"결제창 준비 중...":mode==="membership"?"토스페이먼츠 결제하기":"데모 잔액 충전"}</button>

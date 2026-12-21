@@ -38,7 +38,7 @@ export async function POST(request: Request) {
   database.exec("BEGIN IMMEDIATE");
   try {
     const promo = body.promoCode?.trim() ? getPromoQuote(database, body.plan, body.promoCode) : null;
-    if (body.promoCode?.trim() && !promo) {
+    if (body.promoCode?.trim() && (!promo || promo.partnerUserId === user.id)) {
       database.exec("ROLLBACK");
       return NextResponse.json({ error: "사용할 수 없는 프로모션 코드입니다." }, { status: 400 });
     }
@@ -50,7 +50,7 @@ export async function POST(request: Request) {
     database.prepare(`
       INSERT INTO payments (id, order_id, user_id, partner_user_id, plan_id, amount, status, created_at, updated_at)
       VALUES (?, ?, ?, ?, ?, ?, 'pending', ?, ?)
-    `).run(paymentId, orderId, user.id, referral?.partner_user_id ?? null, body.plan, promo?.amount ?? plan.price, now, now);
+    `).run(paymentId, orderId, user.id, promo?.partnerUserId ?? referral?.partner_user_id ?? null, body.plan, promo?.amount ?? plan.price, now, now);
     if (promo) database.prepare(`
       INSERT INTO payment_promotions (payment_id, code, original_amount, discount_amount, discount_percent)
       VALUES (?, ?, ?, ?, ?)

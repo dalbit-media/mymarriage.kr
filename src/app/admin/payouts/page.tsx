@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { getDatabase } from "../../../lib/database";
 import { requirePartner } from "../../../lib/partner-access";
+import { isMembershipPlan, membershipPlans } from "../../../lib/payment-plans";
 import styles from "../admin.module.css";
 
 type CommissionRow = {
@@ -64,7 +65,7 @@ export default async function PartnerPayoutsPage() {
           <thead><tr><th>적립일</th><th>멤버십</th><th>수수료</th><th>상태</th><th>지급일</th></tr></thead>
           <tbody>{commissions.map((commission, index) => <tr key={`${commission.created_at}-${index}`}>
             <td>{new Date(commission.created_at).toLocaleDateString("ko-KR")}</td>
-            <td>{commission.plan_id === "1month" ? "1개월" : "3개월"}</td>
+            <td>{isMembershipPlan(commission.plan_id) ? membershipPlans[commission.plan_id].label : commission.plan_id}</td>
             <td>{commission.amount.toLocaleString("ko-KR")}원</td>
             <td>{commission.status === "paid" ? "지급 완료" : "지급 대기"}</td>
             <td>{commission.paid_at ? new Date(commission.paid_at).toLocaleDateString("ko-KR") : "—"}</td>

@@ -3,9 +3,32 @@
 .close { position:absolute; right:16px; top:14px; width:34px; height:34px; display:grid; place-items:center; border:0; background:transparent; cursor:pointer; }.close svg{width:20px}
 .eyebrow { color:var(--coral); font-size:12px; font-weight:700; letter-spacing:2px; }.modal h2 { margin:12px 0 10px; font:700 27px/1.35 var(--font-serif),serif; }.modal>p:not(.eyebrow),.result>p:not(.eyebrow) { color:var(--muted); font-size:14px; line-height:1.7; }
 .plans { display:grid; gap:8px; margin:24px 0 18px; }.plans label { display:grid; grid-template-columns:auto 1fr auto; align-items:center; gap:12px; padding:16px; border:1px solid var(--line); cursor:pointer; }.plans label:has(input:checked) { border-color:var(--coral); background:#fff5f1; }.plans span { display:grid; gap:3px; }.plans b { font-size:15px; }.plans small { color:var(--muted); font-size:12px; }.plans strong { font-size:16px; }
+.plans .planPrice { text-align:right; white-space:nowrap; }.plans .planPrice small { font-size:11px; }
 .promotion{display:grid;gap:8px;margin-bottom:18px}.promotion label{font-size:13px;font-weight:700}.promotion label small{color:var(--muted);font-weight:400}.promoEntry{display:flex;gap:8px}.promoEntry input{width:100%;min-width:0;padding:11px;border:1px solid var(--line);background:#fff;font:inherit}.promoEntry button{padding:10px 16px;border:1px solid var(--coral);color:var(--coral);background:transparent;font-weight:700;white-space:nowrap;cursor:pointer}.promoEntry button:disabled{opacity:.5;cursor:default}.promotion p{color:#386c4c;font-size:12px;line-height:1.5}.payable{display:flex;justify-content:space-between;gap:12px;margin-top:8px;font-size:14px}.payable strong{color:var(--coral);font-size:16px}
+.breakdown{display:grid;gap:6px;margin-top:6px;color:var(--muted);font-size:13px}.breakdown>div{display:flex;justify-content:space-between;gap:12px}
 .primary { width:100%; min-height:50px; padding:0 18px; display:flex; align-items:center; justify-content:center; border:0; color:#fff; background:var(--coral); cursor:pointer; font-weight:700; text-decoration:none; }.note { display:block; margin-top:10px; color:#9b928a; text-align:center; font-size:12px; }
 .primary:disabled { opacity:.65; cursor:wait; }.error { margin:12px 0 0; color:#a83228; font-size:14px; line-height:1.6; }
 .result { text-align:center; }.result>span { width:54px; height:54px; display:grid; place-items:center; margin:0 auto 18px; border-radius:50%; color:var(--coral); background:#fff0eb; }.result>span svg { width:24px; }.result .primary { margin-top:24px; }.kakao { min-height:50px; display:flex; align-items:center; justify-content:center; gap:9px; margin-top:24px; padding:0 18px; color:#191600; background:#fee500; font-size:14px; font-weight:700; }.kakao svg { width:18px; }
 .paymentResult { min-height:100dvh; display:flex; align-items:center; justify-content:center; flex-direction:column; gap:12px; padding:24px; color:#27352f; text-align:center; background:#fffdf9; }.paymentResult h1 { max-width:640px; margin:0; font:700 clamp(28px,5vw,44px)/1.35 var(--font-serif),serif; }.paymentResult p { max-width:560px; margin:0; color:#716a62; line-height:1.7; }.paymentResult a { margin-top:14px; padding:14px 22px; color:#fff; background:#27352f; font-weight:700; }
 @media(max-width:600px){.modal{padding:34px 22px 26px}.plans label{padding:14px 12px}.plans strong{font-size:14px}}
+.membership{width:min(480px,100%);padding:24px 28px}
+.membership h2{margin:4px 0;font-size:23px}
+.membership>p:not(.eyebrow){font-size:13px;line-height:1.4}
+.membership .plans{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:14px 0}
+.membership .plans label{position:relative;display:flex;flex-direction:column;justify-content:flex-start;align-items:center;gap:6px;min-width:0;padding:10px 4px;text-align:center}
+.membership .plans input{position:absolute;width:1px;height:1px;opacity:0}
+.membership .plans label:has(input:focus-visible){outline:2px solid var(--coral);outline-offset:2px}
+.membership .plans span{justify-items:center;gap:2px}
+.membership .plans b{font-size:14px}
+.membership .plans small{font-size:11px;line-height:1.3}
+.membership .plans .planPrice{white-space:normal;text-align:center}
+.membership .plans .planPrice small{font-size:11px}
+.membership .plans strong{font-size:13px;white-space:nowrap}
+.membership .promotion{gap:6px;margin-bottom:12px}
+.membership .promoEntry input{padding:8px 10px}
+.membership .promoEntry button{padding:8px 16px}
+.membership .breakdown{gap:5px;margin-top:8px}
+.membership .payable{margin-top:4px;padding-top:8px;border-top:1px solid var(--line)}
+.membership .primary{min-height:44px}
+.membership .note{margin-top:6px}
+@media(max-width:600px){.backdrop:has(.membership){padding:12px}.membership{max-height:calc(100dvh - 24px);padding:20px 16px}}

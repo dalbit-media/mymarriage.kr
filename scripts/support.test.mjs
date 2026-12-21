@@ -109,7 +109,7 @@ test("reviewed answers, daily limits, safe AI fallback, and consented feedback",
     response = await ask("이용 요금이 궁금해요");
     const price = await response.json();
     assert.match(price.answer,/49,000원/);
-    assert.match(price.answer,/129,000원/);
+    assert.match(price.answer,/132,300원.*235,200원/);
     response = await ask("파트너 커미션은 얼마인가요?");
     assert.equal(response.status,429);
     assert.equal((await response.json()).handoff,"community");
@@ -128,7 +128,7 @@ test("reviewed answers, daily limits, safe AI fallback, and consented feedback",
     for (const [question,expected] of [
       ["서비스에 대해 설명해줘",/결혼 매칭 서비스/],
       ["뭘 알아",/가입.*프로필.*멤버십/],
-      ["얼마야",/49,000원.*129,000원/],
+      ["얼마야",/49,000원.*132,300원.*235,200원/],
       ["여기가 뭐야?",/결혼 매칭 서비스/],
       ["멤버십 비용이 얼마예요?",/49,000원/],
       ["프로필 어떻게 써?",/프로필 페이지/],

@@ -3,8 +3,8 @@ import { NextResponse } from "next/server";
 import { getDatabase } from "../../../lib/database";
 import { getRuntimeSetting } from "../../../lib/runtime-settings";
 import { getCurrentUser } from "../../../lib/session";
+import { isMembershipPlan, membershipPlans } from "../../../lib/payment-plans";
 
-const plans={"1month":{price:49000},"3months":{price:129000}} as const;
 const paymentSources=new Set(["profile_card","catalog_cta"]);
 const allowedEvents=new Set(["page_view","ui_click","profile_submit","signup_completed","payment_attempt","ad_manager_signup_attempt","ad_published"]);
 
@@ -14,12 +14,12 @@ export async function POST(request:Request){
   const body=await request.json().catch(()=>null) as TelemetryBody|null;
   if(!body||typeof body.event!=="string"||!allowedEvents.has(body.event))return NextResponse.json({accepted:false},{status:400});
   const source=typeof body.source==="string"?body.source.slice(0,100):"";
-  if(body.event==="payment_attempt"&&(typeof body.plan!=="string"||!(body.plan in plans)||!paymentSources.has(source)))return NextResponse.json({accepted:false},{status:400});
+  if(body.event==="payment_attempt"&&(!isMembershipPlan(body.plan)||!paymentSources.has(source)))return NextResponse.json({accepted:false},{status:400});
   const metadata={
     ...(typeof body.metadata==="object"&&body.metadata&&!Array.isArray(body.metadata)?body.metadata:{}),
     ...(typeof body.label==="string"?{label:body.label.slice(0,120)}:{}),
     ...(typeof body.path==="string"?{path:body.path.slice(0,240)}:{}),
-    ...(body.event==="payment_attempt"&&typeof body.plan==="string"?{plan:body.plan,...plans[body.plan as keyof typeof plans]}:{}),
+    ...(body.event==="payment_attempt"&&isMembershipPlan(body.plan)?{plan:body.plan,price:membershipPlans[body.plan].price}:{}),
   };
   const serialized=JSON.stringify(metadata).slice(0,4000);
   const forwarded=request.headers.get("x-forwarded-for")?.split(",")[0]?.trim()||"";

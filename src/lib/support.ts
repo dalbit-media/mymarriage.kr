@@ -56,7 +56,7 @@ export function supportFallbackAnswer(message:string, recentAnswers:string[]) {
     : topic==="프로필 이용"
       ? "프로필에 대해 궁금하신 점이 있으시군요. 작성, 사진, 공개 범위 중 어떤 부분인지 알려주실 수 있을까요?"
       : topic==="멤버십과 결제"
-        ? "멤버십은 1개월권과 3개월권이 있어요. 이용 기능이나 요금 중 어떤 점이 궁금하신가요?"
+        ? "멤버십은 1개월권, 3개월권, 6개월권이 있어요. 이용 기능이나 요금 중 어떤 점이 궁금하신가요?"
         : topic==="가입과 로그인"
           ? "가입이나 로그인에 관해 도와드릴게요. 어떤 단계에서 어려움을 겪고 계신가요?"
           : topic==="파트너 프로그램"
@@ -76,7 +76,7 @@ export async function requestSupportAI(topic:SupportTopic) {
   const apiKey = getRuntimeSetting("OPENROUTER_API_KEY").trim();
   const model = getRuntimeSetting("OPENROUTER_MODEL").trim();
   if (!apiKey || !model) throw new Error("OpenRouter support is enabled without an API key or model");
-  const facts = `나의결혼은 회원이 익명 프로필로 직접 인연을 찾는 결혼 매칭 서비스입니다. 가입과 프로필 작성은 무료이며 사진·상세 프로필과 관심 표현 등은 유료 멤버십 기능입니다. 멤버십은 1개월 ${membershipPlans["1month"].price.toLocaleString("ko-KR")}원, 3개월 ${membershipPlans["3months"].price.toLocaleString("ko-KR")}원이며 자동 갱신되지 않습니다. 서로 연결된 인연과 메시지를 나눌 수 있습니다. 파트너는 소개 고객의 승인된 유료 결제마다 최소 ${partnerCommissionRate * 100}% 커미션을 받으며 수익은 보장되지 않습니다. 온라인 박람회의 광고 관리는 현재 브라우저에만 저장되는 데모입니다. 개별 계정·결제 문제는 고객센터에서 확인합니다.`;
+  const facts = `나의결혼은 회원이 익명 프로필로 직접 인연을 찾는 결혼 매칭 서비스입니다. 가입과 프로필 작성은 무료이며 사진·상세 프로필과 관심 표현 등은 유료 멤버십 기능입니다. 멤버십은 1개월 ${membershipPlans["1month"].price.toLocaleString("ko-KR")}원, 3개월 ${membershipPlans["3months"].price.toLocaleString("ko-KR")}원, 6개월 ${membershipPlans["6months"].price.toLocaleString("ko-KR")}원이며 자동 갱신되지 않습니다. 프로모션 코드는 기간 할인 후 추가 적용됩니다. 서로 연결된 인연과 메시지를 나눌 수 있습니다. 승인된 유료 결제는 코드 사용 시 코드 파트너에게, 코드 없이 결제하면 기존 소개 파트너에게 최소 ${partnerCommissionRate * 100}% 커미션이 적립되며 수익은 보장되지 않습니다. 온라인 박람회의 광고 관리는 현재 브라우저에만 저장되는 데모입니다. 개별 계정·결제 문제는 고객센터에서 확인합니다.`;
   const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
     method:"POST",
     headers:{Authorization:`Bearer ${apiKey}`,"Content-Type":"application/json"},

@@ -1,6 +1,6 @@
 import "server-only";
 
-import { createHash } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 import { mkdirSync } from "node:fs";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
@@ -18,7 +18,21 @@ declare global {
   var matchmakerDatabaseSchemaVersion: number | undefined;
 }
 
-const databaseSchemaVersion = 16;
+const databaseSchemaVersion = 17;
+
+export function ensurePartnerPromo(database: DatabaseSync, partnerUserId: string) {
+  const existing = database.prepare("SELECT 1 FROM promo_codes WHERE partner_user_id = ? LIMIT 1").get(partnerUserId);
+  if (existing) return;
+  for (let attempt = 0; attempt < 10; attempt++) {
+    const code = `P1${randomBytes(6).toString("hex").toUpperCase()}`;
+    const result = database.prepare(`
+      INSERT OR IGNORE INTO promo_codes (code, discount_percent, partner_user_id, created_at)
+      SELECT ?, 5, ?, ? WHERE NOT EXISTS (SELECT 1 FROM promo_codes WHERE partner_user_id = ?)
+    `).run(code, partnerUserId, new Date().toISOString(), partnerUserId);
+    if (result.changes || database.prepare("SELECT 1 FROM promo_codes WHERE partner_user_id = ?").get(partnerUserId)) return;
+  }
+  throw new Error("Unable to generate a unique partner promo code");
+}
 
 function initializeDatabase(database: DatabaseSync) {
   database.exec(`
@@ -173,6 +187,7 @@ function initializeDatabase(database: DatabaseSync) {
       code TEXT PRIMARY KEY,
       discount_percent INTEGER NOT NULL CHECK (typeof(discount_percent) = 'integer' AND discount_percent BETWEEN 1 AND 99),
       active INTEGER NOT NULL DEFAULT 1 CHECK (active IN (0, 1)),
+      partner_user_id TEXT REFERENCES partners(user_id) ON DELETE SET NULL,
       created_at TEXT NOT NULL
     );
     CREATE TABLE IF NOT EXISTS payment_promotions (
@@ -405,6 +420,11 @@ function initializeDatabase(database: DatabaseSync) {
   const partnerColumns = database.prepare("PRAGMA table_info(partners)").all() as { name: string }[];
   if (!partnerColumns.some(({ name }) => name === "commission_percent")) database.exec("ALTER TABLE partners ADD COLUMN commission_percent INTEGER NOT NULL DEFAULT 10 CHECK (commission_percent BETWEEN 10 AND 100 AND typeof(commission_percent) = 'integer')");
   if (!partnerColumns.some(({ name }) => name === "commission_fraction_quarters")) database.exec("ALTER TABLE partners ADD COLUMN commission_fraction_quarters INTEGER NOT NULL DEFAULT 0 CHECK (typeof(commission_fraction_quarters) = 'integer' AND commission_fraction_quarters BETWEEN 0 AND 3 AND (commission_percent < 100 OR commission_fraction_quarters = 0))");
+  const promoColumns = database.prepare("PRAGMA table_info(promo_codes)").all() as { name: string }[];
+  if (!promoColumns.some(({ name }) => name === "partner_user_id")) database.exec("ALTER TABLE promo_codes ADD COLUMN partner_user_id TEXT REFERENCES partners(user_id) ON DELETE SET NULL");
+  database.exec("CREATE INDEX IF NOT EXISTS promo_codes_partner_idx ON promo_codes(partner_user_id)");
+  const partnersWithoutPromo = database.prepare("SELECT user_id FROM partners WHERE NOT EXISTS (SELECT 1 FROM promo_codes WHERE partner_user_id = partners.user_id)").all() as { user_id: string }[];
+  for (const partner of partnersWithoutPromo) ensurePartnerPromo(database, partner.user_id);
   const commissionColumns = database.prepare("PRAGMA table_info(partner_commissions)").all() as { name: string }[];
   if (!commissionColumns.some(({ name }) => name === "status")) database.exec("ALTER TABLE partner_commissions ADD COLUMN status TEXT NOT NULL DEFAULT 'pending'");
   if (!commissionColumns.some(({ name }) => name === "payout_id")) database.exec("ALTER TABLE partner_commissions ADD COLUMN payout_id TEXT REFERENCES commission_payouts(id) ON DELETE SET NULL");

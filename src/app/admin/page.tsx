@@ -8,6 +8,7 @@ import { getCurrentUser } from "../../lib/session";
 import { isFullAdminMode } from "../../lib/admin-view";
 import { getSiteUrl } from "../site-config";
 import ShareButton from "../share-button";
+import CopyPromoCode from "./copy-promo-code";
 import styles from "./admin.module.css";
 
 type PartnerSummary = {
@@ -36,6 +37,13 @@ function PartnerDashboard({ userId }: { userId: string }) {
       (SELECT COALESCE(SUM(amount), 0) FROM partner_commissions WHERE partner_user_id = ? AND status = 'paid' AND reversed_at IS NULL) AS paid_commission
   `).get(userId, userId, userId, userId, userId) as PartnerSummary;
   const partner = database.prepare("SELECT code, commission_percent + commission_fraction_quarters / 4.0 AS commission_percent FROM partners WHERE user_id = ?").get(userId) as { code: string; commission_percent: number } | undefined;
+  const promo = database.prepare(`
+    SELECT code, discount_percent FROM promo_codes
+    WHERE partner_user_id = ? AND active = 1 AND discount_percent BETWEEN 5 AND 30 AND discount_percent % 5 = 0
+      AND length(code) BETWEEN 3 AND 32 AND code NOT GLOB '*[^A-Z0-9]*'
+    ORDER BY created_at DESC, rowid DESC LIMIT 1
+  `).get(userId) as { code: string; discount_percent: number } | undefined;
+  const invitationUrl = partner ? `${getSiteUrl()}/r/${partner.code}${promo ? `?promo=${encodeURIComponent(promo.code)}` : ""}` : "";
   const recentReferrals = database.prepare(`
     SELECT
       COALESCE(NULLIF(json_extract(profiles.data, '$.nickname'), ''), '익명 회원') AS nickname,
@@ -63,9 +71,9 @@ function PartnerDashboard({ userId }: { userId: string }) {
   return <main className={styles.main}>
     <header className={styles.heading}>
       <div><p className={styles.eyebrow}>파트너 센터</p><h1>파트너 센터</h1></div>
-      <p>{partner ? <>내 소개 링크 <code>{getSiteUrl()}/r/{partner.code}</code> · 내 커미션 {partner.commission_percent}% · </> : <>파트너 계정이 아직 연결되지 않았습니다. <Link href="/partner">파트너 등록</Link> · </>}<Link href="/admin/referrals">소개 고객 관리</Link></p>
+      <p>{partner ? <>내 소개 링크 <code>{invitationUrl}</code> · 내 커미션 {partner.commission_percent}% · </> : <>파트너 계정이 아직 연결되지 않았습니다. <Link href="/partner">파트너 등록</Link> · </>}<Link href="/admin/referrals">소개 고객 관리</Link></p>
     </header>
-    {partner && <ShareButton title="나의결혼 · 좋은 인연의 시작" description="합리적인 비용으로 진지한 만남을 시작해 보세요." path={`${getSiteUrl()}/r/${partner.code}`} />}
+    {partner && <>{promo ? <><p>내 프로모션 코드 · 추가 {promo.discount_percent}% 할인</p><CopyPromoCode code={promo.code}/></> : <p>사용 가능한 프로모션 코드가 없습니다. 관리자에게 문의해 주세요.</p>}<ShareButton title="나의결혼 · 좋은 인연의 시작" description="합리적인 비용으로 진지한 만남을 시작해 보세요." path={invitationUrl}/></>}
     <section className={styles.metrics} aria-label="파트너 성과 요약">
       {metrics.map((metric) => <Link className={styles.metric} href={metric.href} key={metric.label}>
         <span>{metric.label}</span><strong>{typeof metric.value === "number" ? metric.value.toLocaleString("ko-KR") : metric.value}</strong><small>{metric.note}</small>

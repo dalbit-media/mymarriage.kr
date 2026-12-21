@@ -1,5 +1,6 @@
 import { getDatabase } from "../../../lib/database";
 import { requireFullAdmin } from "../../../lib/admin";
+import { isMembershipPlan, membershipPlans } from "../../../lib/payment-plans";
 import styles from "../admin.module.css";
 
 export default async function AdminPaymentsPage() {
@@ -18,6 +19,6 @@ export default async function AdminPaymentsPage() {
   const total=paid.reduce((sum,payment)=>sum+payment.amount,0);
   return <main className={styles.main}>
     <header className={styles.heading}><div><p className={styles.eyebrow}>TOSS PAYMENTS</p><h1>결제 내역</h1></div><p>최근 결제 {payments.length}건 · 완료 결제액 {total.toLocaleString("ko-KR")}원</p></header>
-    {payments.length?<div className={styles.tableWrap}><table className={styles.table}><thead><tr><th>주문 번호</th><th>회원</th><th>상품</th><th>금액</th><th>프로모션</th><th>상태</th><th>유입 파트너</th><th>수수료</th><th>결제일</th></tr></thead><tbody>{payments.map(payment=><tr key={payment.order_id}><td>{payment.order_id}</td><td>{payment.account}</td><td>{payment.plan_id==="1month"?"1개월":"3개월"} 멤버십</td><td>{payment.amount.toLocaleString()}원</td><td>{payment.promo_code?`${payment.promo_code} (−${payment.discount_amount?.toLocaleString()}원)`:"—"}</td><td>{payment.status}</td><td>{payment.partner_code??"직접 가입"}</td><td>{payment.commission?.toLocaleString()??"—"}원</td><td>{payment.paid_at?new Date(payment.paid_at).toLocaleString("ko-KR"):new Date(payment.created_at).toLocaleString("ko-KR")}</td></tr>)}</tbody></table></div>:<div className={styles.empty}>결제 내역이 없습니다.</div>}
+    {payments.length?<div className={styles.tableWrap}><table className={styles.table}><thead><tr><th>주문 번호</th><th>회원</th><th>상품</th><th>금액</th><th>프로모션</th><th>상태</th><th>귀속 파트너</th><th>수수료</th><th>결제일</th></tr></thead><tbody>{payments.map(payment=><tr key={payment.order_id}><td>{payment.order_id}</td><td>{payment.account}</td><td>{isMembershipPlan(payment.plan_id)?membershipPlans[payment.plan_id].label:payment.plan_id} 멤버십</td><td>{payment.amount.toLocaleString()}원</td><td>{payment.promo_code?`${payment.promo_code} (−${payment.discount_amount?.toLocaleString()}원)`:"—"}</td><td>{payment.status}</td><td>{payment.partner_code??"없음"}</td><td>{payment.commission?.toLocaleString()??"—"}원</td><td>{payment.paid_at?new Date(payment.paid_at).toLocaleString("ko-KR"):new Date(payment.created_at).toLocaleString("ko-KR")}</td></tr>)}</tbody></table></div>:<div className={styles.empty}>결제 내역이 없습니다.</div>}
   </main>;
 }

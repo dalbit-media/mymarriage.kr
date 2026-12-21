@@ -1,6 +1,9 @@
+const monthlyPrice = 49000;
+
 export const membershipPlans = {
-  "1month": { label: "1개월", description: "가볍게 시작하기", price: 49000, durationDays: 30 },
-  "3months": { label: "3개월", description: "가장 많이 선택해요", price: 129000, durationDays: 90 },
+  "1month": { label: "1개월", description: "가볍게 시작하기", regularPrice: monthlyPrice, price: monthlyPrice, durationDays: 30 },
+  "3months": { label: "3개월", description: "10% 할인", regularPrice: monthlyPrice * 3, price: 132300, durationDays: 90 },
+  "6months": { label: "6개월", description: "20% 할인", regularPrice: monthlyPrice * 6, price: 235200, durationDays: 180 },
 } as const;
 
 export type MembershipPlan = keyof typeof membershipPlans;
