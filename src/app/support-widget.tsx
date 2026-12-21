@@ -5,7 +5,7 @@ import { type FormEvent, useEffect, useRef, useState, useSyncExternalStore } fro
 import PaymentModal from "./payment-modal";
 import styles from "./support-widget.module.css";
 
-type Message = {role:"user"|"assistant";text:string;source?:"script"|"ai"|"human";handoff?:"community"};
+type Message = {role:"user"|"assistant";text:string;source?:"script"|"ai"|"human";handoff?:"community";warning?:string};
 type Thread = {id:string;hasTurns:boolean;ended:boolean};
 const storageKey = "na-ui-gyeol-support-history";
 const consentKey = "na-ui-gyeol-support-consent-v2";
@@ -48,7 +48,8 @@ function readMessages(value:string):{messages:Message[];invalid:boolean} {
     const parsed:unknown = JSON.parse(value);
     if (!Array.isArray(parsed)) return {messages:[],invalid:true};
     const messages = parsed.filter((item):item is Message=>Boolean(item && typeof item === "object" &&
-      (item.role === "user" || item.role === "assistant") && typeof item.text === "string" && item.text.length <= 2000));
+      (item.role === "user" || item.role === "assistant") && typeof item.text === "string" && item.text.length <= 2000 &&
+      (item.warning === undefined || (typeof item.warning === "string" && item.warning.length <= 500))));
     return {messages:messages.slice(-40),invalid:messages.length!==parsed.length};
   } catch {return {messages:[],invalid:true};}
 }
@@ -95,6 +96,9 @@ export default function SupportWidget({enabled,openChatUrl}:{enabled:boolean;ope
   const [ratingMessage,setRatingMessage] = useState("");
   const [ratingUnavailable,setRatingUnavailable] = useState(false);
   const messagesEnd = useRef<HTMLDivElement>(null);
+  const toggleButton = useRef<HTMLButtonElement>(null);
+  const questionInput = useRef<HTMLInputElement>(null);
+  const sendButton = useRef<HTMLButtonElement>(null);
   const chatRequest = useRef<AbortController|null>(null);
   const chatConsented = temporaryConsent??(savedConsent==="accepted");
   const thread = temporaryThread??readThread(savedThread);
@@ -104,6 +108,14 @@ export default function SupportWidget({enabled,openChatUrl}:{enabled:boolean;ope
   useEffect(()=>{
     if (open) messagesEnd.current?.scrollIntoView({block:"nearest"});
   },[open,messages.length,pending]);
+
+  useEffect(()=>{
+    if (!open || !chatConsented || pending || thread?.ended) return;
+    const active = document.activeElement;
+    if (active===document.body || active===toggleButton.current || active===sendButton.current) {
+      questionInput.current?.focus({preventScroll:true});
+    }
+  },[open,chatConsented,pending,thread?.ended]);
 
   useEffect(()=>{
     if (!chatConsented) chatRequest.current?.abort();
@@ -195,11 +207,13 @@ export default function SupportWidget({enabled,openChatUrl}:{enabled:boolean;ope
     if (!thread) saveThread(currentThread);
     const next:Message[] = [...messages,{role:"user",text}];
     const controller = new AbortController();
+    const typingDelay = new Promise<void>(resolve=>window.setTimeout(resolve,600));
     chatRequest.current=controller;
     save(next);setInput("");setPending(true);setError("");setLimited(false);setHandoffError(false);
     try {
       const response = await fetch("/api/support/chat",{method:"POST",headers:{"content-type":"application/json","x-mymarriage-request":"1"},body:JSON.stringify({message:text,consent:true,consentVersion:2,conversationId:currentThread.id}),signal:controller.signal});
-      const result = await response.json() as {answer?:unknown;source?:unknown;error?:string;subscriptionRequired?:boolean;handoff?:unknown};
+      const result = await response.json() as {answer?:unknown;source?:unknown;error?:string;subscriptionRequired?:boolean;handoff?:unknown;warning?:unknown};
+      await typingDelay;
       if (controller.signal.aborted) return;
       if (!response.ok || typeof result.answer !== "string" ||
           (result.source !== "script" && result.source !== "ai" && result.source !== "human")) {
@@ -208,9 +222,10 @@ export default function SupportWidget({enabled,openChatUrl}:{enabled:boolean;ope
         setError(result.error??"답변을 불러오지 못했습니다. 다시 시도해 주세요.");
         return;
       }
-      save([...next,{role:"assistant",text:result.answer,source:result.source,handoff:result.handoff==="community"?"community":undefined}]);
+      save([...next,{role:"assistant",text:result.answer,source:result.source,handoff:result.handoff==="community"?"community":undefined,warning:typeof result.warning==="string"&&result.warning.length<=500?result.warning:undefined}]);
       saveThread({...currentThread,hasTurns:true});
     } catch (cause) {
+      await typingDelay;
       if (controller.signal.aborted) return;
       setError(cause instanceof Error?cause.message:"답변을 불러오지 못했습니다. 다시 시도해 주세요.");
     } finally {if(chatRequest.current===controller)chatRequest.current=null;setPending(false);}
@@ -242,8 +257,13 @@ export default function SupportWidget({enabled,openChatUrl}:{enabled:boolean;ope
     setError("");setLimited(false);setHandoffError(false);
   }
 
+  function suggest(question:string) {
+    setInput(question);
+    questionInput.current?.focus({preventScroll:true});
+  }
+
   return <>
-    <button className={styles.toggle} type="button" aria-label={open?"고객지원 닫기":"고객지원 열기"} aria-expanded={open} aria-controls="support-panel" onClick={()=>setOpen(!open)}>{open?<X size={21}/>:<><NagyeolAvatar className={styles.avatarToggle}/><Sparkles className={styles.sparkle} size={12}/></>}</button>
+    <button ref={toggleButton} className={styles.toggle} type="button" aria-label={open?"고객지원 닫기":"고객지원 열기"} aria-expanded={open} aria-controls="support-panel" onClick={()=>setOpen(!open)}>{open?<X size={21}/>:<><NagyeolAvatar className={styles.avatarToggle}/><Sparkles className={styles.sparkle} size={12}/></>}</button>
     {open&&<section className={styles.panel} id="support-panel" aria-label="고객지원 채팅">
       <header className={styles.header}><div className={styles.agentIdentity}><NagyeolAvatar/><div><strong>나결 <span>나의결혼 상담 도우미</span></strong><small>편하게 물어보세요 · 디지털 상담</small></div></div><button type="button" onClick={()=>setOpen(false)} aria-label="고객지원 닫기"><X size={18}/></button></header>
       {!chatConsented?<div className={styles.consent}>
@@ -259,9 +279,9 @@ export default function SupportWidget({enabled,openChatUrl}:{enabled:boolean;ope
       </div>:<>
       <p className={styles.notice}>나결은 디지털 상담 도우미예요. 개인정보와 결제정보는 입력하지 마세요.</p>
       <div className={styles.messages} role="log" aria-live="polite">
-        {!messages.length&&<div className={styles.welcome}><div className={styles.agentMessage}><NagyeolAvatar className={styles.avatarSmall}/><div className={styles.botMessage}><p>안녕하세요, 나결이에요.<br/>좋은 인연을 찾는 길, 궁금한 것부터 편하게 이야기해 주세요.</p></div></div><div className={styles.suggestions}><button type="button" onClick={()=>setInput("어떻게 시작하나요?")}>처음 이용해요</button><button type="button" onClick={()=>setInput("멤버십 가격이 얼마인가요?")}>멤버십 안내</button><button type="button" onClick={()=>setInput("결혼 고민이 있어요")}>결혼 고민</button><button type="button" onClick={()=>setInput("파트너 커미션은 얼마인가요?")}>파트너 안내</button></div></div>}
-        {messages.map((message,index)=>message.role==="user"?<div key={index} className={styles.userMessage}><p>{message.text}</p></div>:<div key={index} className={styles.agentMessage}><NagyeolAvatar className={styles.avatarSmall}/><div className={styles.botMessage}><p>{message.text}</p>{message.source==="ai"&&<small>AI 일반 안내 · 정확한 내용은 고객센터에서 확인하세요</small>}{message.handoff==="community"&&openChatUrl&&<OpenChatHandoff url={openChatUrl}/>}</div></div>)}
-        {pending&&<p className={styles.thinking}>나결이 답변을 준비하고 있어요…</p>}
+        {!messages.length&&<div className={styles.welcome}><div className={styles.agentMessage}><NagyeolAvatar className={styles.avatarSmall}/><div className={styles.botMessage}><p>안녕하세요, 나결이에요.<br/>좋은 인연을 찾는 길, 궁금한 것부터 편하게 이야기해 주세요.</p></div></div><div className={styles.suggestions}><button type="button" onClick={()=>suggest("어떻게 시작하나요?")}>처음 이용해요</button><button type="button" onClick={()=>suggest("멤버십 가격이 얼마인가요?")}>멤버십 안내</button><button type="button" onClick={()=>suggest("결혼 고민이 있어요")}>결혼 고민</button><button type="button" onClick={()=>suggest("파트너 커미션은 얼마인가요?")}>파트너 안내</button></div></div>}
+        {messages.map((message,index)=>message.role==="user"?<div key={index} className={styles.userMessage}><p>{message.text}</p></div>:<div key={index} className={styles.agentMessage}><NagyeolAvatar className={styles.avatarSmall}/><div className={styles.botMessage}><p>{message.text}</p>{message.source==="ai"&&<small>AI 일반 안내 · 정확한 내용은 고객센터에서 확인하세요</small>}{message.warning&&<small className={styles.aiWarning} role="status">{message.warning}</small>}{message.handoff==="community"&&openChatUrl&&<OpenChatHandoff url={openChatUrl}/>}</div></div>)}
+        {pending&&<div className={styles.agentMessage} role="status"><NagyeolAvatar className={styles.avatarSmall}/><div className={`${styles.botMessage} ${styles.typing}`}><span className={styles.srOnly}>나결이 답변을 준비하고 있어요</span><span className={styles.typingDots} aria-hidden="true"><i/><i/><i/></span></div></div>}
         <div ref={messagesEnd} aria-hidden="true"/>
       </div>
       {storageError&&<p className={styles.error} role="alert">{storageError}</p>}
@@ -271,7 +291,7 @@ export default function SupportWidget({enabled,openChatUrl}:{enabled:boolean;ope
       {error&&<p className={styles.error} role="alert">{error}</p>}
       {handoffError&&openChatUrl&&<div className={styles.handoffError}><OpenChatHandoff url={openChatUrl}/></div>}
       {limited&&<button className={styles.upgrade} type="button" onClick={()=>{setOpen(false);setPaymentOpen(true);}}>멤버십 알아보기</button>}
-      {thread?.ended?<div className={styles.rating}><p role="status">{ratingMessage||"상담이 종료됐어요."}</p><button type="button" onClick={()=>{saveThread({id:crypto.randomUUID(),hasTurns:false,ended:false});setRatingMessage("");}}>새 대화 시작</button></div>:<form className={styles.composer} onSubmit={submit}><label className={styles.srOnly} htmlFor="support-question">고객지원 질문</label><input id="support-question" value={input} onChange={event=>setInput(event.target.value)} placeholder="나결에게 물어보세요" maxLength={500} disabled={pending}/><button type="submit" disabled={pending||!input.trim()}>보내기</button></form>}
+      {thread?.ended?<div className={styles.rating}><p role="status">{ratingMessage||"상담이 종료됐어요."}</p><button type="button" onClick={()=>{saveThread({id:crypto.randomUUID(),hasTurns:false,ended:false});setRatingMessage("");}}>새 대화 시작</button></div>:<form className={styles.composer} onSubmit={submit}><label className={styles.srOnly} htmlFor="support-question">고객지원 질문</label><input ref={questionInput} id="support-question" value={input} onChange={event=>setInput(event.target.value)} placeholder="나결에게 물어보세요" maxLength={500}/><button ref={sendButton} type="submit" disabled={pending||!input.trim()}>보내기</button></form>}
       {ratingOpen&&thread&&!thread.ended&&<div className={styles.rating}><p>상담은 어떠셨나요? 별 하나로 평가해 주세요.</p><div role="group" aria-label="상담 만족도">{[1,2,3,4,5].map(star=><button type="button" key={star} aria-label={`${star}점`} disabled={ratingPending} onClick={()=>void rateConversation(star)}>★</button>)}</div>{ratingMessage&&<p role="alert">{ratingMessage}</p>}{ratingUnavailable&&<button type="button" onClick={()=>{saveThread({id:crypto.randomUUID(),hasTurns:false,ended:false});setRatingOpen(false);setRatingMessage("");setRatingUnavailable(false);}}>새 대화 시작</button>}</div>}
       {thread?.hasTurns&&!thread.ended&&<div className={styles.footer}><button type="button" disabled={pending||ratingPending} onClick={()=>setRatingOpen(!ratingOpen)}>대화 마치기</button></div>}
       <small className={styles.limitNote}>무료 이용은 하루 질문 수가 제한됩니다. 결제·계정 관련 문의는 고객센터를 이용하세요.</small>

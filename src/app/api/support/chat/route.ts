@@ -2,8 +2,8 @@ import { NextResponse } from "next/server";
 import { getDatabase } from "../../../../lib/database";
 import { isTrustedMutationRequest } from "../../../../lib/mutation-request";
 import { getRuntimeSetting } from "../../../../lib/runtime-settings";
-import { findSupportAnswer, immediateSafetyAnswer, needsHumanSupport, purgeSupportData, requestSupportAI, supportDay, supportLimit, supportTopic } from "../../../../lib/support";
-import { recordSupportTurn, supportConversationIdPattern } from "../../../../lib/support-conversations";
+import { findSupportAnswer, immediateSafetyAnswer, needsHumanSupport, purgeSupportData, requestSupportAI, supportDay, supportFallbackAnswer, supportLimit, supportTopic } from "../../../../lib/support";
+import { recentSupportAnswers, recordSupportTurn, supportConversationIdPattern } from "../../../../lib/support-conversations";
 import { getSupportIdentity, setSupportCookie, supportConversationOwner } from "../../../../lib/support-identity";
 
 export function OPTIONS() { return new NextResponse(null,{status:403}); }
@@ -59,13 +59,17 @@ export async function POST(request:Request) {
   }
 
   const database = getDatabase();
+  const recent = training && typeof body.conversationId==="string" ? recentSupportAnswers(database,owner,body.conversationId) : [];
   const scripted = findSupportAnswer(database,message);
-  const useAI = !scripted && getRuntimeSetting("SUPPORT_AI_ENABLED") === "true";
-  const clarification = "어떤 점이 궁금하신지 조금 더 알려주실래요? 예를 들어 ‘서비스가 뭐야?’, ‘멤버십 얼마야?’, ‘첫 만남이 걱정돼요’처럼 물어보실 수 있어요. 개별 확인이 필요하면 고객센터를 이용해 주세요.";
-  if (!scripted && !useAI) return reply({answer:clarification,source:"human",handoff:"community"});
+  const repeated = Boolean(scripted && scripted===recent[0]);
+  const useAI = (!scripted || repeated) && getRuntimeSetting("SUPPORT_AI_ENABLED") === "true";
+  const fallback = (warning:string) => reply({answer:supportFallbackAnswer(message,recent),source:"human",handoff:"community",warning});
+  if ((!scripted || repeated) && !useAI) {
+    return fallback("AI 상담이 꺼져 있거나 설정되지 않아 현재 사용할 수 없어요.");
+  }
   if (useAI && (!getRuntimeSetting("OPENROUTER_API_KEY").trim() || !getRuntimeSetting("OPENROUTER_MODEL").trim())) {
     console.error("Customer support AI is enabled without an OpenRouter key or model");
-    return reply({error:"고객지원 AI가 준비되지 않았습니다. 잠시 후 다시 시도하거나 고객센터로 문의해 주세요.",handoff:"community"},503);
+    return fallback("AI 상담이 설정되지 않아 현재 사용할 수 없어요.");
   }
   const day = supportDay();
   let aiAvailable = false;
@@ -94,7 +98,7 @@ export async function POST(request:Request) {
       }
       if (!aiAvailable) {
         database.exec("ROLLBACK");
-        return reply({answer:clarification,source:"human",handoff:"community"});
+        return fallback("AI 상담의 오늘 이용 한도에 도달해 현재 사용할 수 없어요.");
       }
     }
     database.exec("COMMIT");
@@ -103,15 +107,20 @@ export async function POST(request:Request) {
     database.exec("ROLLBACK");
     throw error;
   }
-  if (scripted) {
+  if (scripted && !repeated) {
     const wantsAgent = /상담(?:사|원).{0,8}(?:연결|상담|문의)|(?:사람|운영팀).{0,8}(?:상담|연결)|고객센터.{0,8}(?:연결|연락)/.test(message);
     return reply(wantsAgent ? {answer:scripted,source:"script",handoff:"community"} : {answer:scripted,source:"script"});
   }
   try {
-    return reply({answer:await requestSupportAI(supportTopic(message)),source:"ai",handoff:"community"});
+    const answer = await requestSupportAI(supportTopic(message));
+    if (recent.includes(answer)) {
+      if (charged) {database.prepare("UPDATE support_usage SET count = MAX(count - 1, 0) WHERE subject = ? AND day = ?").run(identity.subject,day);charged=false;}
+      return fallback("AI가 같은 안내를 반복해 다른 방식의 도움이 필요해요.");
+    }
+    return reply({answer,source:"ai",handoff:"community"});
   } catch (error) {
     console.error("Customer support AI request failed",error);
     if (charged) {database.prepare("UPDATE support_usage SET count = MAX(count - 1, 0) WHERE subject = ? AND day = ?").run(identity.subject,day);charged=false;}
-    return reply({error:"AI 안내를 불러오지 못했습니다. 다시 시도하거나 고객센터로 문의해 주세요.",handoff:"community"},503);
+    return fallback("AI 안내를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.");
   }
 }

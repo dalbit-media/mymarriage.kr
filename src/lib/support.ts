@@ -49,6 +49,28 @@ export function supportTopic(message:string):SupportTopic {
   return "서비스 이용";
 }
 
+export function supportFallbackAnswer(message:string, recentAnswers:string[]) {
+  const topic = supportTopic(message);
+  const opening = topic==="매칭과 대화" || topic==="결혼 고민"
+    ? "인연을 찾는 과정에서 고민이 있으시군요. 어떤 점이 가장 마음에 걸리시는지 조금 더 들려주실 수 있을까요?"
+    : topic==="프로필 이용"
+      ? "프로필에 대해 궁금하신 점이 있으시군요. 작성, 사진, 공개 범위 중 어떤 부분인지 알려주실 수 있을까요?"
+      : topic==="멤버십과 결제"
+        ? "멤버십은 1개월권과 3개월권이 있어요. 이용 기능이나 요금 중 어떤 점이 궁금하신가요?"
+        : topic==="가입과 로그인"
+          ? "가입이나 로그인에 관해 도와드릴게요. 어떤 단계에서 어려움을 겪고 계신가요?"
+          : topic==="파트너 프로그램"
+            ? "파트너 프로그램이 궁금하시군요. 가입 방법과 커미션 중 어떤 점을 안내해 드릴까요?"
+            : "말씀해 주셔서 고마워요. 제가 더 잘 도와드릴 수 있도록 궁금한 상황을 조금만 더 들려주시겠어요?";
+  const options = [
+    opening,
+    "제가 앞선 말씀을 충분히 이해하지 못했네요. 마음에 걸리는 점을 편한 말로 조금 더 알려주실래요?",
+    "계속 원하는 답을 드리지 못해 죄송해요. 더 자세한 도움이 필요하시면 고객센터에도 문의해 주세요.",
+    "말씀하신 고민을 제대로 돕고 싶어요. 지금 가장 궁금한 점 한 가지만 짚어 주실 수 있을까요?",
+  ];
+  return options.find(answer=>!recentAnswers.includes(answer)) ?? options[0];
+}
+
 export async function requestSupportAI(topic:SupportTopic) {
   if (!supportTopics.includes(topic)) throw new Error("Invalid support topic");
   const apiKey = getRuntimeSetting("OPENROUTER_API_KEY").trim();
