@@ -1,19 +1,25 @@
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import { createOAuthContext, getProviderSettings, isSocialProvider, oauthCookieName } from "../../../../../lib/oauth";
+import { safeReturnPath } from "../../../../../lib/return-path";
 
 export async function GET(request: Request, { params }: { params: Promise<{ provider: string }> }) {
   const { provider } = await params;
   const origin = new URL(request.url).origin;
-  const partnerSignup = new URL(request.url).searchParams.get("next") === "/partner";
-  const advertiserSignup = new URL(request.url).searchParams.get("next") === "/online-fair/manage";
+  const query = new URL(request.url).searchParams;
+  const profileReview = query.get("profile") === "review";
+  const membershipSignup = query.get("intent") === "membership" && !profileReview;
+  const next = safeReturnPath(query.get("next"));
+  const partnerSignup = !profileReview && !membershipSignup && next === "/partner";
+  const advertiserSignup = !profileReview && !membershipSignup && next === "/online-fair/manage";
   const signupUrl = new URL("/signup", origin);
-  if (partnerSignup) signupUrl.searchParams.set("next", "/partner");
-  if (advertiserSignup) signupUrl.searchParams.set("next", "/online-fair/manage");
+  if (profileReview) signupUrl.searchParams.set("profile", "review");
+  if (membershipSignup) signupUrl.searchParams.set("intent", "membership");
+  if (next) signupUrl.searchParams.set("next", next);
   if (!isSocialProvider(provider)) { signupUrl.searchParams.set("error", "provider_unknown"); return NextResponse.redirect(signupUrl); }
   const settings = getProviderSettings(provider);
   if (!settings) { signupUrl.searchParams.set("error", "provider_unavailable"); signupUrl.searchParams.set("provider", provider); return NextResponse.redirect(signupUrl); }
-  const context = createOAuthContext(provider, partnerSignup, advertiserSignup);
+  const context = createOAuthContext(provider, partnerSignup, advertiserSignup, signupUrl.searchParams.toString());
   const redirectUri = `${origin}/api/auth/oauth/${provider}/callback`;
   const authorization = new URL(settings.authorizationUrl);
   authorization.searchParams.set("client_id", settings.clientId);

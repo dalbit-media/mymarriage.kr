@@ -4,6 +4,7 @@ import { exchangeOAuthCode, getOAuthIdentity, isSocialProvider, oauthCookieName,
 import { createSession } from "../../../../../../lib/session";
 import { referralCookieName } from "../../../../../../lib/referrals";
 import { registerPartner } from "../../../../../../lib/partner-access";
+import { safeReturnPath } from "../../../../../../lib/return-path";
 
 async function completeOAuth(request: Request, providerValue: string, values: URLSearchParams) {
   const origin = new URL(request.url).origin;
@@ -12,10 +13,17 @@ async function completeOAuth(request: Request, providerValue: string, values: UR
   const signupUrl = new URL("/signup", origin);
   if (context?.partnerSignup) signupUrl.searchParams.set("next", "/partner");
   if (context?.advertiserSignup) signupUrl.searchParams.set("next", "/online-fair/manage");
+  if (context?.signupQuery) {
+    const params = new URLSearchParams(context.signupQuery);
+    for (const key of ["profile", "intent", "next"]) {
+      const value = params.get(key);
+      if (value) signupUrl.searchParams.set(key, value);
+    }
+  }
   cookieStore.delete(oauthCookieName);
   const code = values.get("code");
   const state = values.get("state");
-  if (!isSocialProvider(providerValue) || !context || context.provider !== providerValue || !code || !state || state !== context.state) { signupUrl.searchParams.set("error", "oauth_invalid"); return NextResponse.redirect(signupUrl); }
+  if (!isSocialProvider(providerValue) || !context || context.provider !== providerValue || !code || !state || state !== context.state) { signupUrl.searchParams.set("error", "oauth_invalid"); return NextResponse.redirect(signupUrl, 303); }
   try {
     const redirectUri = `${origin}/api/auth/oauth/${providerValue}/callback`;
     const tokens = await exchangeOAuthCode(providerValue, code, state, context.verifier, redirectUri);
@@ -24,11 +32,13 @@ async function completeOAuth(request: Request, providerValue: string, values: UR
     await createSession(userId);
     if (context.partnerSignup) registerPartner(userId);
     cookieStore.delete(referralCookieName);
-    return NextResponse.redirect(`${origin}${context.partnerSignup ? "/admin" : context.advertiserSignup ? "/online-fair/manage" : "/profile"}`);
+    const params = new URLSearchParams(context.signupQuery);
+    const destination = context.partnerSignup ? "/admin" : context.advertiserSignup ? "/online-fair/manage" : params.get("profile") === "review" ? "/profile" : safeReturnPath(params.get("next")) ?? "/profile";
+    return NextResponse.redirect(new URL(destination, origin), 303);
   } catch (error) {
     console.error("Could not complete OAuth sign-in", error);
     signupUrl.searchParams.set("error", "oauth_failed");
-    return NextResponse.redirect(signupUrl);
+    return NextResponse.redirect(signupUrl, 303);
   }
 }
 

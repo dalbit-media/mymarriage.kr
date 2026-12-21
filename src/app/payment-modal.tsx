@@ -125,7 +125,7 @@ export default function PaymentModal({open,mode,onClose,onMembershipAttempt,onBa
         </div>}
         <button className={styles.primary} type="button" disabled={pending} onClick={()=>void confirm()}>{pending?"결제창 준비 중...":mode==="membership"?"토스페이먼츠 결제하기":"데모 잔액 충전"}</button>
         {error&&<p className={styles.error} role="alert">{error}</p>}
-        {authRequired&&<Link className={styles.primary} href={`/signup?next=${encodeURIComponent(typeof window==="undefined"?"/profile":window.location.pathname)}`}>로그인·회원가입 후 계속하기</Link>}
+        {authRequired&&<Link className={styles.primary} href={`/signup?next=${encodeURIComponent(typeof window==="undefined"?"/profile":`${window.location.pathname}${window.location.search}${window.location.hash}`)}&intent=membership`}>로그인·회원가입 후 계속하기</Link>}
         <small className={styles.note}>{mode==="membership"?"1회 결제 · 자동 갱신 없음":"현재 데모 서비스이며 실제 결제는 발생하지 않습니다."}</small>
       </>}
     </section>

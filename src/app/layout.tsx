@@ -6,6 +6,7 @@ import ProductTelemetry from "./product-telemetry";
 import ScrollToTop from "./scroll-to-top";
 import SiteFooter from "./site-footer";
 import SupportWidget from "./support-widget";
+import SessionBoundary from "./session-boundary";
 import { getSiteUrl, company, siteDescription, siteName } from "./site-config";
 import { getRuntimeSetting } from "../lib/runtime-settings";
 import { socialMetadata } from "./social-preview";
@@ -67,7 +68,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   };
   return (
     <html lang="ko" className={`${notoSansKr.variable} ${gowunBatang.variable}`}>
-      <body>{children}<SiteFooter/><script type="application/ld+json" dangerouslySetInnerHTML={{__html:JSON.stringify(structuredData).replace(/</g,"\\u003c")}}/><GoogleAnalytics/><ProductTelemetry/><ScrollToTop/><SupportWidget enabled={getRuntimeSetting("SUPPORT_ENABLED")==="true"} supportUrl={getSupportUrl()}/></body>
+      <body><SessionBoundary>{children}<SiteFooter/><ScrollToTop/><SupportWidget enabled={getRuntimeSetting("SUPPORT_ENABLED")==="true"} supportUrl={getSupportUrl()}/></SessionBoundary><script type="application/ld+json" dangerouslySetInnerHTML={{__html:JSON.stringify(structuredData).replace(/</g,"\\u003c")}}/><GoogleAnalytics/><ProductTelemetry/></body>
     </html>
   );
 }

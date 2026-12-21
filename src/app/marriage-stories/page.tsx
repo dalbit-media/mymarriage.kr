@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { ArrowUpRight } from "lucide-react";
 import Link from "next/link";
+import ResponsiveImage from "../responsive-image";
 import SiteHeader from "../site-header";
 import { getSiteUrl } from "../site-config";
 import { socialMetadata } from "../social-preview";
@@ -59,7 +60,7 @@ export default function MarriageStoriesPage() {
             <div className={styles.stageHeading}><span className={styles.stageNumber}>{String(index + 1).padStart(2, "0")}</span><h2>{stage.label}</h2><p>{stage.description}</p></div>
             <div className={styles.storyGrid}>
               {stageStories.map((story) => <article className={styles.storyCard} key={story.slug}>
-                <div className={styles.storyImage} style={{ backgroundImage: `url(${story.image})` }} role="img" aria-label={story.imageAlt} />
+                <div className={styles.storyImage}><ResponsiveImage src={story.image} alt={story.imageAlt} sizes="(max-width: 560px) calc(100vw - 36px), (max-width: 820px) 38vw, (max-width: 1100px) 43vw, 20vw" /></div>
                 <div className={styles.storyBody}>
                   <div className={styles.storyMeta}><span>{getStage(story.stage).label}</span><span>{story.readMinutes}분 읽기</span></div>
                   <h3><Link href={`/marriage-stories/${story.slug}`}>{story.title}</Link></h3>

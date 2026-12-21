@@ -68,4 +68,7 @@ test("OAuth context preserves the advertiser return path without breaking existi
   assert.equal(oauth.readOAuthContext(partner.value).partnerSignup, true);
   const oldValue = Buffer.from(JSON.stringify({ provider: "google", state: "state", verifier: "verifier" })).toString("base64url");
   assert.equal(oauth.readOAuthContext(oldValue).advertiserSignup, false);
+  const review = oauth.createOAuthContext("google", false, false, "profile=review");
+  assert.equal(oauth.readOAuthContext(review.value).signupQuery, "profile=review");
+  assert.equal(oauth.readOAuthContext(oldValue).signupQuery, "");
 });

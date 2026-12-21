@@ -1,0 +1,5 @@
+.content{display:contents}
+.backdrop{position:fixed;inset:0;z-index:10000;display:grid;place-items:center;padding:20px;background:#1e2822cc}
+.dialog{width:min(440px,100%);padding:30px;border:1px solid #d8d1c7;background:#fffdf9;color:#25231f;box-shadow:0 20px 60px #0003}
+.dialog h2{font-size:22px;line-height:1.35}.dialog p{margin:14px 0 22px;color:#625f58;font-size:15px;line-height:1.7}.dialog button{width:100%;min-height:48px;border:0;background:#27352f;color:#fff;font-weight:700;cursor:pointer}
+.error{position:fixed;z-index:9999;right:16px;bottom:90px;max-width:min(360px,calc(100% - 32px));padding:12px 14px;border:1px solid #d8d1c7;background:#fffdf9;color:#843d31;box-shadow:0 4px 20px #0002;font-size:13px;line-height:1.5}.error button{border:0;background:none;color:#27352f;font-weight:700;text-decoration:underline;cursor:pointer}

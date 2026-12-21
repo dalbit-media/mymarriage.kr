@@ -40,20 +40,20 @@ export function getProviderSettings(provider: SocialProvider): ProviderSettings 
   return { clientId, clientSecret, authorizationUrl: "https://appleid.apple.com/auth/authorize", tokenUrl: "https://appleid.apple.com/auth/token", scope: "name email" };
 }
 
-export function createOAuthContext(provider: SocialProvider, partnerSignup = false, advertiserSignup = false) {
+export function createOAuthContext(provider: SocialProvider, partnerSignup = false, advertiserSignup = false, signupQuery = "") {
   const state = randomBytes(24).toString("base64url");
   const verifier = randomBytes(48).toString("base64url");
   const challenge = createHash("sha256").update(verifier).digest("base64url");
-  const value = Buffer.from(JSON.stringify({ provider, state, verifier, partnerSignup, advertiserSignup })).toString("base64url");
+  const value = Buffer.from(JSON.stringify({ provider, state, verifier, partnerSignup, advertiserSignup, signupQuery })).toString("base64url");
   return { state, verifier, challenge, value };
 }
 
 export function readOAuthContext(value: string | undefined) {
   if (!value) return null;
   try {
-    const parsed = JSON.parse(Buffer.from(value, "base64url").toString()) as { provider?: unknown; state?: unknown; verifier?: unknown; partnerSignup?: unknown; advertiserSignup?: unknown };
-    if (typeof parsed.provider !== "string" || !isSocialProvider(parsed.provider) || typeof parsed.state !== "string" || typeof parsed.verifier !== "string" || parsed.partnerSignup !== undefined && typeof parsed.partnerSignup !== "boolean" || parsed.advertiserSignup !== undefined && typeof parsed.advertiserSignup !== "boolean") return null;
-    return { provider: parsed.provider, state: parsed.state, verifier: parsed.verifier, partnerSignup: parsed.partnerSignup === true, advertiserSignup: parsed.advertiserSignup === true };
+    const parsed = JSON.parse(Buffer.from(value, "base64url").toString()) as { provider?: unknown; state?: unknown; verifier?: unknown; partnerSignup?: unknown; advertiserSignup?: unknown; signupQuery?: unknown };
+    if (typeof parsed.provider !== "string" || !isSocialProvider(parsed.provider) || typeof parsed.state !== "string" || typeof parsed.verifier !== "string" || parsed.partnerSignup !== undefined && typeof parsed.partnerSignup !== "boolean" || parsed.advertiserSignup !== undefined && typeof parsed.advertiserSignup !== "boolean" || parsed.signupQuery !== undefined && (typeof parsed.signupQuery !== "string" || parsed.signupQuery.length > 4000)) return null;
+    return { provider: parsed.provider, state: parsed.state, verifier: parsed.verifier, partnerSignup: parsed.partnerSignup === true, advertiserSignup: parsed.advertiserSignup === true, signupQuery: typeof parsed.signupQuery === "string" ? parsed.signupQuery : "" };
   } catch { return null; }
 }
 
