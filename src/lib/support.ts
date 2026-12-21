@@ -6,25 +6,30 @@ import { getRuntimeSetting } from "./runtime-settings";
 import { supportScripts } from "./support-scripts";
 
 type Entry = { question:string;keywords:string;answer:string };
-const supportTopics = ["파트너 프로그램","멤버십과 결제","프로필 이용","가입과 로그인","매칭과 대화","안전한 만남","결혼 고민","서비스 이용"] as const;
+const supportTopics = ["파트너 프로그램","멤버십과 결제","프로필 이용","가입과 로그인","매칭과 대화","안전한 만남","연애나 만남에 대한 불안","결혼 고민","서비스 이용"] as const;
 type SupportTopic = (typeof supportTopics)[number];
 const normalized = (value:string) => value.normalize("NFKC").toLocaleLowerCase("ko-KR").replace(/[\s\p{P}\p{S}]+/gu,"");
 
 export function findSupportAnswer(database:DatabaseSync, message:string) {
   const custom = database.prepare("SELECT question, keywords, answer FROM support_knowledge WHERE active = 1 ORDER BY created_at DESC").all() as Entry[];
   const input = normalized(message);
+  const exactReviewed = custom.find(entry => input === normalized(entry.question));
+  if (exactReviewed) return exactReviewed.answer;
+  const scripts = supportScripts();
+  const informal = (value:string) => value.length > 4 && value.endsWith("요") ? value.slice(0,-1) : value;
+  const matchesScript = (entry:(typeof scripts)[number]) =>
+    entry.questions.some(question=>informal(normalized(question))===informal(input)) ||
+    entry.patterns?.some(pattern=>pattern.test(input));
+  const priorityMatch = scripts.find(entry=>entry.priority && matchesScript(entry));
+  if (priorityMatch) return priorityMatch.answer;
   const reviewed = custom.find(entry => {
     const keywords = entry.keywords.split(",").map(word=>normalized(word)).filter(Boolean);
-    return input === normalized(entry.question) || (keywords.length > 0 && keywords.every(word=>input.includes(word)));
+    return keywords.length > 0 && keywords.every(word=>input.includes(word));
   });
   if (reviewed) return reviewed.answer;
-  const scripts = supportScripts();
   const exact = scripts.find(entry=>entry.questions.some(question=>normalized(question)===input));
   if (exact) return exact.answer;
-  const informal = (value:string) => value.length > 4 && value.endsWith("요") ? value.slice(0,-1) : value;
-  const matches = scripts.filter(entry=>
-    entry.questions.some(question=>informal(normalized(question))===informal(input)) ||
-    entry.patterns?.some(pattern=>pattern.test(input)));
+  const matches = scripts.filter(matchesScript);
   const answers = new Set(matches.map(entry=>entry.answer));
   return answers.size===1 ? matches[0].answer : null;
 }
@@ -44,6 +49,7 @@ export function supportTopic(message:string):SupportTopic {
   if (/프로필|사진|profile/i.test(message)) return "프로필 이용";
   if (/가입|로그인|계정|login/i.test(message)) return "가입과 로그인";
   if (/안전|사기|송금|금전|위협|불편/i.test(message)) return "안전한 만남";
+  if (/연애|소개팅|결혼|만남|인연/.test(message) && /불안|긴장|두렵|두려|걱정|자신\s*(?:이\s*)?없|위축/.test(message)) return "연애나 만남에 대한 불안";
   if (/매칭|인연|상대|대화|메시지|답장|소개팅|만남|데이트/i.test(message)) return "매칭과 대화";
   if (/결혼|가치관|재혼|연애|배우자/i.test(message)) return "결혼 고민";
   return "서비스 이용";
@@ -51,7 +57,7 @@ export function supportTopic(message:string):SupportTopic {
 
 export function supportFallbackAnswer(message:string, recentAnswers:string[]) {
   const topic = supportTopic(message);
-  const opening = topic==="매칭과 대화" || topic==="결혼 고민"
+  const opening = topic==="매칭과 대화" || topic==="결혼 고민" || topic==="연애나 만남에 대한 불안"
     ? "인연을 찾는 과정에서 고민이 있으시군요. 어떤 점이 가장 마음에 걸리시는지 조금 더 들려주실 수 있을까요?"
     : topic==="프로필 이용"
       ? "프로필에 대해 궁금하신 점이 있으시군요. 작성, 사진, 공개 범위 중 어떤 부분인지 알려주실 수 있을까요?"
@@ -83,7 +89,7 @@ export async function requestSupportAI(topic:SupportTopic) {
     body:JSON.stringify({
       model,
       messages:[
-        {role:"system",content:"당신은 나의결혼의 디지털 상담 도우미 나결입니다. 공감하되 간결하고 자연스러운 한국어 존댓말로 1~3문장 답하세요. 실제 사람인 척하지 마세요. 사용자 질문 원문이나 이전 대화는 받지 못하며 주제만 알고 있습니다. 질문의 구체적인 내용을 아는 척하거나 정책·결과를 추측하지 말고 제공된 공개 사실만 사용하세요. 주제에 대한 짧은 일반 안내 후 구체적으로 어떤 점이 궁금한지 물어보세요. 개인정보나 결제정보를 요구하지 마세요. 개별 계정, 결제 문제나 위험 상황은 고객센터에 문의하도록 안내하세요."},
+        {role:"system",content:"당신은 나의결혼의 디지털 상담 도우미 나결입니다. 따뜻하고 존중하는 한국어 존댓말로 1~3문장 답하세요. 실제 사람인 척하지 마세요. 사용자 질문 원문이나 이전 대화는 받지 못하며 주제만 알고 있습니다. 걱정이나 불안에 관한 주제라면 먼저 그 마음에 공감하고, 부담 없이 이야기할 수 있는 질문 하나를 건네세요. 사용자의 외모나 가치를 평가하거나 만남의 결과를 보장하지 마세요. 질문의 구체적인 내용을 아는 척하지 말고, 관련 있을 때만 제공된 공개 사실을 사용하세요. 요청하지 않은 서비스 홍보나 유료 멤버십 안내를 하지 마세요. 정책·결과를 추측하거나 개인정보나 결제정보를 요구하지 마세요. 개별 계정, 결제 문제나 위험 상황은 고객센터에 문의하도록 안내하세요."},
         {role:"user",content:`문의 주제: ${topic}\n공개 안내:\n${facts}`},
       ],
       max_tokens:300,

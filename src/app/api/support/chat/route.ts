@@ -117,7 +117,7 @@ export async function POST(request:Request) {
       if (charged) {database.prepare("UPDATE support_usage SET count = MAX(count - 1, 0) WHERE subject = ? AND day = ?").run(identity.subject,day);charged=false;}
       return fallback("AI가 같은 안내를 반복해 다른 방식의 도움이 필요해요.");
     }
-    return reply({answer,source:"ai",handoff:"community"});
+    return reply({answer,source:"ai"});
   } catch (error) {
     console.error("Customer support AI request failed",error);
     if (charged) {database.prepare("UPDATE support_usage SET count = MAX(count - 1, 0) WHERE subject = ? AND day = ?").run(identity.subject,day);charged=false;}

@@ -169,7 +169,7 @@ test("reviewed answers, daily limits, safe AI fallback, and consented feedback",
       return Response.json({choices:[{message:{content:"일반적인 멤버십 안내입니다."}}]});
     };
     response = await ask("멤버십에 대해 PRIVATE-SECRET-QUESTION 궁금해요");
-    assert.deepEqual(await response.json(),{answer:"일반적인 멤버십 안내입니다.",source:"ai",handoff:"community"});
+    assert.deepEqual(await response.json(),{answer:"일반적인 멤버십 안내입니다.",source:"ai"});
     assert.equal(calls,1);
     assert.equal(JSON.stringify(sent).includes("PRIVATE-SECRET-QUESTION"),false);
     assert.equal(JSON.stringify(sent).includes("사진 공개 안내"),false);
@@ -257,8 +257,8 @@ test("나결의 검토된 답변은 다양한 상담을 다루고 애매한 질�
   }
   assert.equal(support.immediateSafetyAnswer("상대와 마음이 잘 맞았어요"),null);
   assert.match(support.immediateSafetyAnswer("상대가 때렸어요"),/112/);
-  assert.equal(support.supportTopic("만남이 너무 불안해요"),"매칭과 대화");
-  assert.equal(support.supportTopic("결혼을 준비하는 마음이 걱정돼요"),"결혼 고민");
+  assert.equal(support.supportTopic("만남이 너무 불안해요"),"연애나 만남에 대한 불안");
+  assert.equal(support.supportTopic("결혼을 준비하는 마음이 걱정돼요"),"연애나 만남에 대한 불안");
   assert.equal(support.supportTopic("상대와 무슨 이야기를 나눌까요"),"매칭과 대화");
   assert.equal(support.supportTopic("안전한 만남을 위한 조언"),"안전한 만남");
   const reviewed = {prepare:()=>({all:()=>[{question:"관리자 답변",keywords:"첫,만남",answer:"운영팀의 검토 답변"}]})};
@@ -327,6 +327,79 @@ test("상담은 공감하며 반복을 피하고 AI 설정과 실패를 안내�
     assert.equal(known.source,"script");
     assert.notEqual(repeatedKnown.answer,known.answer);
     assert.equal(calls,3);
+  } finally {
+    globalThis.matchmakerDatabase = oldDatabase;
+    globalThis.matchmakerDatabaseSchemaVersion = oldVersion;
+    globalThis.fetch = oldFetch;
+    db.close();
+  }
+});
+
+test("appearance concerns receive compassionate replies and AI receives only a safe topic", async () => {
+  const db = new DatabaseSync(":memory:");
+  const oldDatabase = globalThis.matchmakerDatabase;
+  const oldVersion = globalThis.matchmakerDatabaseSchemaVersion;
+  const oldFetch = globalThis.fetch;
+  globalThis.matchmakerDatabase = db;
+  globalThis.matchmakerDatabaseSchemaVersion = undefined;
+  try {
+    const database = load("../src/lib/database.ts");
+    database.getDatabase();
+    const plans = load("../src/lib/payment-plans.ts");
+    const values = {SUPPORT_ENABLED:"true", SUPPORT_AI_ENABLED:"false", SUPPORT_FREE_DAILY_LIMIT:"20", SUPPORT_AI_DAILY_LIMIT:"20", OPENROUTER_API_KEY:"fixture-key", OPENROUTER_MODEL:"fixture/model"};
+    const settings = {getRuntimeSetting:key=>values[key]??""};
+    const scripts = load("../src/lib/support-scripts.ts",{"./payment-plans":plans});
+    const support = load("../src/lib/support.ts",{"./payment-plans":plans,"./support-scripts":scripts,"./runtime-settings":settings});
+    const conversations = load("../src/lib/support-conversations.ts",{"./support":support});
+    const identity = {subject:"visitor:appearance",paid:true,token:"appearance-device",newToken:false};
+    const imports = {
+      "next/server":nextServer, "../../../../lib/database":database, "../../../../lib/mutation-request":load("../src/lib/mutation-request.ts"),
+      "../../../../lib/runtime-settings":settings, "../../../../lib/support":support,
+      "../../../../lib/support-identity":{getSupportIdentity:async()=>identity,setSupportCookie:()=>{},supportConversationOwner:value=>value.token},
+      "../../../../lib/support-conversations":conversations,
+    };
+    const chat = load("../src/app/api/support/chat/route.ts",imports);
+    const conversation = load("../src/app/api/support/conversation/route.ts",imports);
+    assert.equal((await conversation.POST(request("/api/support/conversation","POST",{action:"consent",consentVersion:2}))).status,200);
+    db.prepare("INSERT INTO support_knowledge (id,question,keywords,answer,active,created_at) VALUES (?,?,?,?,1,?)")
+      .run("photo-generic","사진 등록","사진,올리","사진 등록 안내","2026-01-01");
+    let calls = 0;
+    let sent;
+    globalThis.fetch = async (_url,options)=>{
+      calls++;
+      sent = JSON.parse(options.body);
+      return Response.json({choices:[{message:{content:"마음이 불안하실 수 있어요. 어떤 점이 가장 걱정되시나요?"}}]});
+    };
+    for (const [enabled,id] of [["false","e9c61f40-8b95-423e-b719-889abc123456"],["true","e9c61f40-8b95-423e-b719-889abc123457"]]) {
+      values.SUPPORT_AI_ENABLED = enabled;
+      const ask = async message=>(await chat.POST(request("/api/support/chat","POST",{message,consent:true,consentVersion:2,conversationId:id}))).json();
+      const first = await ask("나 못생겼는데 결혼할 수 있을까요?");
+      const followUp = await ask("외모에 자신없는데 사진 올리기가 망설여져서요");
+      const variation = await (await chat.POST(request("/api/support/chat","POST",{message:"사진을 올리는 게 두려워서 고민이에요",consent:true}))).json();
+      assert.equal(first.source,"script");
+      assert.match(first.answer,/걱정.*마음/);
+      assert.match(first.answer,/외모 하나로/);
+      assert.equal(followUp.source,"script");
+      assert.match(followUp.answer,/사진.*마음에 걸리/);
+      assert.match(followUp.answer,/서두르지/);
+      assert.doesNotMatch(followUp.answer,/멤버십|유료/);
+      assert.equal(variation.source,"script");
+      assert.match(variation.answer,/사진/);
+      assert.equal(first.handoff,undefined);
+      assert.equal(followUp.handoff,undefined);
+    }
+    assert.equal(calls,0);
+    const ai = await (await chat.POST(request("/api/support/chat","POST",{message:"소개팅이 걱정돼요 PRIVATE-QUESTION",consent:true}))).json();
+    assert.equal(ai.source,"ai");
+    assert.equal(ai.handoff,undefined);
+    assert.equal(calls,1);
+    assert.match(sent.messages[1].content,/연애나 만남에 대한 불안/);
+    assert.doesNotMatch(JSON.stringify(sent),/PRIVATE-QUESTION|소개팅이 걱정돼요/);
+    assert.match(sent.messages[0].content,/요청하지 않은 서비스 홍보/);
+    assert.equal(support.findSupportAnswer(db,"상대가 못생겼는데 어떻게 해요"),null);
+    db.prepare("INSERT INTO support_knowledge (id,question,keywords,answer,active,created_at) VALUES (?,?,?,?,1,?)")
+      .run("photo-specific","사진을 올리는 게 두려워서 고민이에요","","직접 검토한 답변","2026-01-02");
+    assert.equal(support.findSupportAnswer(db,"사진을 올리는 게 두려워서 고민이에요"),"직접 검토한 답변");
   } finally {
     globalThis.matchmakerDatabase = oldDatabase;
     globalThis.matchmakerDatabaseSchemaVersion = oldVersion;
