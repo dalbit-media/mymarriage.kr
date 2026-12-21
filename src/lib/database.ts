@@ -18,7 +18,7 @@ declare global {
   var matchmakerDatabaseSchemaVersion: number | undefined;
 }
 
-const databaseSchemaVersion = 15;
+const databaseSchemaVersion = 16;
 
 function initializeDatabase(database: DatabaseSync) {
   database.exec(`
@@ -75,6 +75,29 @@ function initializeDatabase(database: DatabaseSync) {
       created_at TEXT NOT NULL
     );
     CREATE INDEX IF NOT EXISTS support_feedback_created_idx ON support_feedback(created_at);
+    CREATE TABLE IF NOT EXISTS support_training_consent (
+      owner TEXT PRIMARY KEY,
+      enabled INTEGER NOT NULL CHECK (enabled IN (0, 1)),
+      updated_at TEXT NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS support_conversations (
+      id TEXT PRIMARY KEY,
+      owner TEXT NOT NULL,
+      created_at TEXT NOT NULL,
+      ended_at TEXT,
+      rating INTEGER CHECK (rating IS NULL OR (rating BETWEEN 1 AND 5 AND typeof(rating) = 'integer'))
+    );
+    CREATE INDEX IF NOT EXISTS support_conversations_owner_idx ON support_conversations(owner);
+    CREATE INDEX IF NOT EXISTS support_conversations_created_idx ON support_conversations(created_at);
+    CREATE TABLE IF NOT EXISTS support_turns (
+      id INTEGER PRIMARY KEY,
+      conversation_id TEXT NOT NULL REFERENCES support_conversations(id) ON DELETE CASCADE,
+      question TEXT NOT NULL,
+      answer TEXT NOT NULL,
+      source TEXT NOT NULL CHECK (source IN ('script','ai','human','error')),
+      created_at TEXT NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS support_turns_conversation_idx ON support_turns(conversation_id);
     CREATE TABLE IF NOT EXISTS support_usage (
       subject TEXT NOT NULL,
       day TEXT NOT NULL,

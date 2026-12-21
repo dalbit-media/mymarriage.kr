@@ -3,7 +3,7 @@ import { NextResponse } from "next/server";
 import { isAdmin, recordAdminAction } from "../../../../lib/admin";
 import { getDatabase } from "../../../../lib/database";
 import { isTrustedMutationRequest } from "../../../../lib/mutation-request";
-import { getAdminRuntimeSettings, isRuntimeSettingKey, runtimeSettingDefinitions } from "../../../../lib/runtime-settings";
+import { getAdminRuntimeSettings, isRuntimeSettingKey, runtimeSettingDefinitions, safeHttpsUrl } from "../../../../lib/runtime-settings";
 import { getCurrentUser } from "../../../../lib/session";
 
 function deploymentSettings() {
@@ -67,13 +67,8 @@ export async function PUT(request: Request) {
         return NextResponse.json({ error: "사이트 기본 URL에는 올바른 http 또는 https URL을 입력해 주세요." }, { status: 400 });
       }
     }
-    if (key === "NEXT_PUBLIC_KAKAO_CHANNEL_URL" && value.trim()) {
-      try {
-        const url = new URL(value.trim());
-        if (url.protocol !== "https:" || url.username || url.password) throw new Error("invalid_url");
-      } catch {
-        return NextResponse.json({ error: "카카오 채널 URL은 올바른 https URL이어야 합니다." }, { status: 400 });
-      }
+    if ((key === "NEXT_PUBLIC_KAKAO_CHANNEL_URL" || key === "SUPPORT_OPEN_CHAT_URL") && value.trim() && !safeHttpsUrl(value)) {
+      return NextResponse.json({ error: `${key === "SUPPORT_OPEN_CHAT_URL" ? "오픈채팅" : "카카오 채널"} URL은 올바른 https URL이어야 합니다.` }, { status: 400 });
     }
     if (key === "VERCEL_PROJECT_PRODUCTION_URL" && value.trim() && !/^[a-z0-9.-]+(?::\d+)?$/i.test(value.trim())) {
       return NextResponse.json({ error: "배포 호스트 형식이 올바르지 않습니다." }, { status: 400 });

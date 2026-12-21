@@ -2,36 +2,70 @@ import { NextResponse } from "next/server";
 import { getDatabase } from "../../../../lib/database";
 import { isTrustedMutationRequest } from "../../../../lib/mutation-request";
 import { getRuntimeSetting } from "../../../../lib/runtime-settings";
-import { findSupportAnswer, needsHumanSupport, purgeSupportData, requestSupportAI, supportDay, supportLimit, supportTopic } from "../../../../lib/support";
-import { getSupportIdentity, setSupportCookie } from "../../../../lib/support-identity";
+import { findSupportAnswer, immediateSafetyAnswer, needsHumanSupport, purgeSupportData, requestSupportAI, supportDay, supportLimit, supportTopic } from "../../../../lib/support";
+import { recordSupportTurn, supportConversationIdPattern } from "../../../../lib/support-conversations";
+import { getSupportIdentity, setSupportCookie, supportConversationOwner } from "../../../../lib/support-identity";
 
 export function OPTIONS() { return new NextResponse(null,{status:403}); }
 
 export async function POST(request:Request) {
   if (!isTrustedMutationRequest(request)) return NextResponse.json({error:"잘못된 요청입니다."},{status:403});
   if (getRuntimeSetting("SUPPORT_ENABLED") !== "true") return NextResponse.json({error:"현재 고객지원 채팅을 사용할 수 없습니다."},{status:503});
-  const body = await request.json().catch(()=>null) as {message?:unknown;consent?:unknown}|null;
+  const body = await request.json().catch(()=>null) as {message?:unknown;consent?:unknown;consentVersion?:unknown;conversationId?:unknown}|null;
   if (body?.consent !== true) return NextResponse.json({error:"고객지원 대화를 시작하려면 동의가 필요합니다."},{status:403,headers:{"Cache-Control":"no-store"}});
   if (!body || typeof body.message !== "string" || !body.message.trim() || body.message.length > 500) {
     return NextResponse.json({error:"질문은 1~500자로 입력해 주세요."},{status:400});
   }
   const message = body.message.trim();
   const identity = await getSupportIdentity();
+  const training = body.consentVersion===2;
+  if (body.consentVersion!==undefined && !training) return NextResponse.json({error:"동의 버전을 확인해 주세요."},{status:400});
+  if (training && (typeof body.conversationId!=="string" || !supportConversationIdPattern.test(body.conversationId))) {
+    return NextResponse.json({error:"대화 정보를 확인해 주세요."},{status:400});
+  }
+  const owner = training ? supportConversationOwner(identity) : "";
+  if (training) {
+    const active = getDatabase().prepare("SELECT enabled FROM support_training_consent WHERE owner=?").get(owner) as {enabled:number}|undefined;
+    if (!active?.enabled) return NextResponse.json({error:"상담 개선을 위한 대화 저장 동의가 필요합니다."},{status:403});
+  }
+  let charged = false;
+  let chargedDay = "";
   const reply = (value:Record<string,unknown>,status=200) => {
+    if (training && typeof body.conversationId==="string") {
+      try {
+        const answer = typeof value.answer==="string" ? value.answer : typeof value.error==="string" ? value.error : "";
+        const source = value.source==="script" || value.source==="ai" || value.source==="human" ? value.source : "error";
+        recordSupportTurn(getDatabase(),owner,body.conversationId,message,answer,source);
+      } catch (error) {
+        console.error("Could not save consented support conversation",error);
+        if (charged) {
+          getDatabase().prepare("UPDATE support_usage SET count = MAX(count - 1, 0) WHERE subject = ? AND day = ?").run(identity.subject,chargedDay);
+          charged=false;
+        }
+        const safety = immediateSafetyAnswer(message);
+        const response = NextResponse.json({error:`${safety ? `${safety} ` : ""}대화를 저장하지 못했습니다. 다시 시도하거나 고객센터로 문의해 주세요.`},{status:503,headers:{"Cache-Control":"no-store"}});
+        setSupportCookie(response,identity);
+        return response;
+      }
+    }
     const response = NextResponse.json(value,{status,headers:{"Cache-Control":"no-store"}});
     setSupportCookie(response,identity);
     return response;
   };
+  const safetyAnswer = immediateSafetyAnswer(message);
+  if (safetyAnswer) return reply({answer:safetyAnswer,source:"script"});
   if (needsHumanSupport(message)) {
-    return reply({answer:"이 문의는 정확한 확인이 필요합니다. 아래 고객센터로 문의해 주세요. 결제 정보나 개인정보는 채팅에 입력하지 마세요.",source:"human"});
+    return reply({answer:"이 문의는 정확한 확인이 필요합니다. 고객센터로 문의해 주세요. 결제 정보나 개인정보는 채팅에 입력하지 마세요.",source:"human"});
   }
 
   const database = getDatabase();
   const scripted = findSupportAnswer(database,message);
   const useAI = !scripted && getRuntimeSetting("SUPPORT_AI_ENABLED") === "true";
+  const clarification = "어떤 점이 궁금하신지 조금 더 알려주실래요? 예를 들어 ‘서비스가 뭐야?’, ‘멤버십 얼마야?’, ‘첫 만남이 걱정돼요’처럼 물어보실 수 있어요. 개별 확인이 필요하면 고객센터를 이용해 주세요.";
+  if (!scripted && !useAI) return reply({answer:clarification,source:"human",handoff:"community"});
   if (useAI && (!getRuntimeSetting("OPENROUTER_API_KEY").trim() || !getRuntimeSetting("OPENROUTER_MODEL").trim())) {
     console.error("Customer support AI is enabled without an OpenRouter key or model");
-    return reply({error:"고객지원 AI가 준비되지 않았습니다. 잠시 후 다시 시도하거나 고객센터로 문의해 주세요."},503);
+    return reply({error:"고객지원 AI가 준비되지 않았습니다. 잠시 후 다시 시도하거나 고객센터로 문의해 주세요.",handoff:"community"},503);
   }
   const day = supportDay();
   let aiAvailable = false;
@@ -46,7 +80,7 @@ export async function POST(request:Request) {
       `).run(identity.subject,day,limit);
       if (!result.changes) {
         database.exec("ROLLBACK");
-        return reply({error:"오늘의 무료 질문을 모두 사용했어요. 멤버십을 이용하거나 내일 다시 질문해 주세요. 결제·계정 관련 문의는 고객센터를 이용할 수 있습니다.",subscriptionRequired:true},429);
+        return reply({error:"오늘의 무료 질문을 모두 사용했어요. 멤버십을 이용하거나 내일 다시 질문해 주세요. 결제·계정 관련 문의는 고객센터를 이용할 수 있습니다.",subscriptionRequired:true,handoff:"community"},429);
       }
     }
     if (useAI) {
@@ -58,19 +92,26 @@ export async function POST(request:Request) {
         `).run(day,limit);
         aiAvailable = Boolean(result.changes);
       }
+      if (!aiAvailable) {
+        database.exec("ROLLBACK");
+        return reply({answer:clarification,source:"human",handoff:"community"});
+      }
     }
     database.exec("COMMIT");
+    charged=!identity.paid;chargedDay=day;
   } catch (error) {
     database.exec("ROLLBACK");
     throw error;
   }
-  if (scripted) return reply({answer:scripted,source:"script"});
-  if (!useAI || !aiAvailable) return reply({answer:"등록된 답변이 없어 정확한 안내가 어렵습니다. 질문을 구체적으로 바꾸거나 아래 고객센터로 문의해 주세요.",source:"human"});
+  if (scripted) {
+    const wantsAgent = /상담(?:사|원).{0,8}(?:연결|상담|문의)|(?:사람|운영팀).{0,8}(?:상담|연결)|고객센터.{0,8}(?:연결|연락)/.test(message);
+    return reply(wantsAgent ? {answer:scripted,source:"script",handoff:"community"} : {answer:scripted,source:"script"});
+  }
   try {
-    return reply({answer:await requestSupportAI(supportTopic(message)),source:"ai"});
+    return reply({answer:await requestSupportAI(supportTopic(message)),source:"ai",handoff:"community"});
   } catch (error) {
     console.error("Customer support AI request failed",error);
-    if (!identity.paid) database.prepare("UPDATE support_usage SET count = MAX(count - 1, 0) WHERE subject = ? AND day = ?").run(identity.subject,day);
-    return reply({error:"AI 안내를 불러오지 못했습니다. 다시 시도하거나 고객센터로 문의해 주세요."},503);
+    if (charged) {database.prepare("UPDATE support_usage SET count = MAX(count - 1, 0) WHERE subject = ? AND day = ?").run(identity.subject,day);charged=false;}
+    return reply({error:"AI 안내를 불러오지 못했습니다. 다시 시도하거나 고객센터로 문의해 주세요.",handoff:"community"},503);
   }
 }

@@ -18,11 +18,24 @@ export function findSupportAnswer(database:DatabaseSync, message:string) {
     return input === normalized(entry.question) || (keywords.length > 0 && keywords.every(word=>input.includes(word)));
   });
   if (reviewed) return reviewed.answer;
-  return supportScripts().find(entry=>entry.questions.some(question=>normalized(question)===input))?.answer ?? null;
+  const scripts = supportScripts();
+  const exact = scripts.find(entry=>entry.questions.some(question=>normalized(question)===input));
+  if (exact) return exact.answer;
+  const informal = (value:string) => value.length > 4 && value.endsWith("요") ? value.slice(0,-1) : value;
+  const matches = scripts.filter(entry=>
+    entry.questions.some(question=>informal(normalized(question))===informal(input)) ||
+    entry.patterns?.some(pattern=>pattern.test(input)));
+  const answers = new Set(matches.map(entry=>entry.answer));
+  return answers.size===1 ? matches[0].answer : null;
 }
 
 export function needsHumanSupport(message:string) {
   return /환불|결제.?오류|결제.?실패|신고|탈퇴|개인정보|계정.?복구|취소/i.test(message);
+}
+
+export function immediateSafetyAnswer(message:string) {
+  if (!/때렸|폭력|폭행|협박|위협|죽이겠|살해|(?:상대에게|배우자에게|남자친구에게|여자친구에게).{0,8}(?:맞았|맞고)/i.test(message)) return null;
+  return "위험한 상황이라면 안전한 곳으로 이동하고 믿을 수 있는 사람에게 알려 주세요. 즉각적인 위험이 있다면 112에 연락해 주세요.";
 }
 
 export function supportTopic(message:string):SupportTopic {
@@ -80,6 +93,7 @@ export function supportLimit(key:"SUPPORT_FREE_DAILY_LIMIT"|"SUPPORT_AI_DAILY_LI
 
 export function purgeSupportData(database:DatabaseSync, now = new Date()) {
   database.prepare("DELETE FROM support_feedback WHERE created_at < ?").run(new Date(now.getTime()-30*24*60*60*1000).toISOString());
+  database.prepare("DELETE FROM support_conversations WHERE created_at < ?").run(new Date(now.getTime()-30*24*60*60*1000).toISOString());
   database.prepare("DELETE FROM support_usage WHERE day < ?").run(supportDay(new Date(now.getTime()-7*24*60*60*1000)));
   database.prepare("DELETE FROM support_ai_usage WHERE day < ?").run(supportDay(new Date(now.getTime()-7*24*60*60*1000)));
 }

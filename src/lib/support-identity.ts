@@ -19,3 +19,7 @@ export async function getSupportIdentity() {
 export function setSupportCookie(response:NextResponse, identity:Awaited<ReturnType<typeof getSupportIdentity>>) {
   if (identity.newToken) response.cookies.set(cookieName,identity.token,{httpOnly:true,sameSite:"lax",secure:process.env.NODE_ENV==="production",path:"/",maxAge:365*24*60*60});
 }
+
+export function supportConversationOwner(identity:Awaited<ReturnType<typeof getSupportIdentity>>) {
+  return createHash("sha256").update(identity.token).digest("hex");
+}

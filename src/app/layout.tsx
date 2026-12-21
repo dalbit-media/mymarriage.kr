@@ -8,7 +8,7 @@ import SiteFooter from "./site-footer";
 import SupportWidget from "./support-widget";
 import SessionBoundary from "./session-boundary";
 import { getSiteUrl, company, siteDescription, siteName } from "./site-config";
-import { getRuntimeSetting } from "../lib/runtime-settings";
+import { getRuntimeSetting, safeHttpsUrl } from "../lib/runtime-settings";
 import { socialMetadata } from "./social-preview";
 
 const notoSansKr = Noto_Sans_KR({
@@ -21,20 +21,6 @@ const gowunBatang = Gowun_Batang({
   weight: ["400", "700"],
   subsets: ["latin"],
 });
-
-function getSupportUrl() {
-  const value = getRuntimeSetting("NEXT_PUBLIC_KAKAO_CHANNEL_URL").trim();
-  if (!value) return "";
-  try {
-    const url = new URL(value);
-    if (url.protocol === "https:" && !url.username && !url.password) return url.toString();
-  } catch {
-    console.error("Invalid customer support URL");
-    return "";
-  }
-  console.error("Invalid customer support URL");
-  return "";
-}
 
 export async function generateMetadata(): Promise<Metadata> {
   const siteUrl = getSiteUrl();
@@ -59,6 +45,9 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   const siteUrl = getSiteUrl();
+  const openChatSetting = getRuntimeSetting("SUPPORT_OPEN_CHAT_URL").trim();
+  const openChatUrl = openChatSetting ? safeHttpsUrl(openChatSetting) : null;
+  if (openChatSetting && !openChatUrl) console.error("Invalid customer support open-chat URL");
   const structuredData={
     "@context":"https://schema.org",
     "@graph":[
@@ -68,7 +57,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   };
   return (
     <html lang="ko" className={`${notoSansKr.variable} ${gowunBatang.variable}`}>
-      <body><SessionBoundary>{children}<SiteFooter/><ScrollToTop/><SupportWidget enabled={getRuntimeSetting("SUPPORT_ENABLED")==="true"} supportUrl={getSupportUrl()}/></SessionBoundary><script type="application/ld+json" dangerouslySetInnerHTML={{__html:JSON.stringify(structuredData).replace(/</g,"\\u003c")}}/><GoogleAnalytics/><ProductTelemetry/></body>
+      <body><SessionBoundary>{children}<SiteFooter/><ScrollToTop/><SupportWidget enabled={getRuntimeSetting("SUPPORT_ENABLED")==="true"} openChatUrl={openChatUrl}/></SessionBoundary><script type="application/ld+json" dangerouslySetInnerHTML={{__html:JSON.stringify(structuredData).replace(/</g,"\\u003c")}}/><GoogleAnalytics/><ProductTelemetry/></body>
     </html>
   );
 }

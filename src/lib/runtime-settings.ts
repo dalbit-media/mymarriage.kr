@@ -23,6 +23,7 @@ export const runtimeSettingDefinitions = [
   { key: "NEXT_PUBLIC_TOSS_CLIENT_KEY", label: "Toss Payments Client Key", group: "결제", secret: false, defaultValue: "", description: "Toss 개발자센터의 테스트 또는 라이브 client key입니다." },
   { key: "TOSS_PAYMENTS_SECRET_KEY", label: "Toss Payments Secret Key", group: "결제", secret: true, defaultValue: "", description: "결제 승인·조회에 사용하는 서버 전용 secret key입니다." },
   { key: "SUPPORT_ENABLED", label: "고객지원 챗봇", group: "고객지원", secret: false, defaultValue: "true", description: "사이트 전체에서 고객지원 위젯을 표시합니다." },
+  { key: "SUPPORT_OPEN_CHAT_URL", label: "커뮤니티 오픈채팅 URL", group: "고객지원", secret: false, defaultValue: "", description: "답변이 부족할 때 안내할 공개 커뮤니티 오픈채팅의 https 주소입니다. 운영팀이 직접 관리하는 대화방만 입력하세요." },
   { key: "SUPPORT_FREE_DAILY_LIMIT", label: "무료 일일 질문 수", group: "고객지원", secret: false, defaultValue: "5", description: "비회원은 기기별, 무료 회원은 계정별 일일 질문 수입니다. 한국 시간 자정에 초기화됩니다." },
   { key: "SUPPORT_AI_ENABLED", label: "외부 AI 보조 답변", group: "고객지원", secret: false, defaultValue: "false", description: "등록된 답변이 없을 때만 OpenRouter를 사용합니다. 질문 원문이 아닌 정해진 주제와 공개 안내만 보냅니다." },
   { key: "OPENROUTER_API_KEY", label: "OpenRouter API Key", group: "고객지원", secret: true, defaultValue: "", description: "서버 전용 키입니다. 비용 제한을 설정한 키를 사용하고 가능하면 환경 변수로 보관하세요." },
@@ -34,6 +35,15 @@ export type RuntimeSettingKey = (typeof runtimeSettingDefinitions)[number]["key"
 
 export function isRuntimeSettingKey(value: string): value is RuntimeSettingKey {
   return runtimeSettingDefinitions.some((setting) => setting.key === value);
+}
+
+export function safeHttpsUrl(value:string) {
+  try {
+    const url = new URL(value.trim());
+    return url.protocol === "https:" && !url.username && !url.password ? url.toString() : null;
+  } catch {
+    return null;
+  }
 }
 
 export function getRuntimeSetting(key: RuntimeSettingKey) {
