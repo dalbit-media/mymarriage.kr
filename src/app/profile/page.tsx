@@ -647,7 +647,6 @@ function ProfileDashboard(){
         {step===1&&<>
           <div className={styles.heading}><span>01</span><div><h2>기본 정보를 알려주세요</h2><p>정확한 수치 대신 편안한 범위로 선택해요.</p></div></div>
           <Choices label="나는 누구인가요?" field="role" items={options.role} value={profile.role} onSelect={select}/>
-          {!profile.photos.length&&<div className={styles.photoPrompt}><p>내 사진을 올려 나만의 매력을 보여주세요.</p><label className={styles.coverUpload}><input type="file" accept="image/*" aria-label="내 프로필 사진 업로드" onChange={addPrimaryPhoto}/><span>내 사진 올리기</span></label></div>}
           <Choices label="나이대" field="age" items={options.age} value={profile.age} onSelect={select}/>
           <Choices label="키" field="height" items={options.height} value={profile.height} onSelect={select}/>
           <Choices label="몸무게" field="weight" items={options.weight} value={profile.weight} onSelect={select}/>
