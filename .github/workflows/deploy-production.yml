@@ -1,0 +1,48 @@
+name: Deploy production
+
+on:
+  push:
+    branches:
+      - master
+
+permissions:
+  contents: read
+
+concurrency:
+  group: production-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: [self-hosted, linux, mymarriage-production]
+    env:
+      DEPLOY_DIR: ${{ vars.PRODUCTION_DEPLOY_PATH }}
+    steps:
+      - name: Sync, build, and restart
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          if [[ -z "$DEPLOY_DIR" || "$DEPLOY_DIR" != /* ]]; then
+            echo "Set the PRODUCTION_DEPLOY_PATH repository variable to an absolute path." >&2
+            exit 1
+          fi
+          cd -- "$DEPLOY_DIR"
+
+          if [[ "$(git rev-parse --is-inside-work-tree)" != true || -n "$(git rev-parse --show-prefix)" ]]; then
+            echo "PRODUCTION_DEPLOY_PATH must be the root of the production checkout." >&2
+            exit 1
+          fi
+          if [[ "$(git branch --show-current)" != master ]]; then
+            echo "The production checkout must be on master." >&2
+            exit 1
+          fi
+          if [[ -n "$(git status --porcelain --untracked-files=no)" ]]; then
+            echo "The production checkout has tracked changes; deployment stopped." >&2
+            exit 1
+          fi
+
+          git fetch --no-tags origin refs/heads/master:refs/remotes/origin/master
+          git merge --ff-only refs/remotes/origin/master
+          npm run build
+          pm2 restart mymarriage.kr
