@@ -10,7 +10,8 @@ export function OPTIONS() { return new NextResponse(null,{status:403}); }
 export async function POST(request:Request) {
   if (!isTrustedMutationRequest(request)) return NextResponse.json({error:"잘못된 요청입니다."},{status:403});
   if (getRuntimeSetting("SUPPORT_ENABLED") !== "true") return NextResponse.json({error:"현재 고객지원 채팅을 사용할 수 없습니다."},{status:503});
-  const body = await request.json().catch(()=>null) as {message?:unknown}|null;
+  const body = await request.json().catch(()=>null) as {message?:unknown;consent?:unknown}|null;
+  if (body?.consent !== true) return NextResponse.json({error:"고객지원 대화를 시작하려면 동의가 필요합니다."},{status:403,headers:{"Cache-Control":"no-store"}});
   if (!body || typeof body.message !== "string" || !body.message.trim() || body.message.length > 500) {
     return NextResponse.json({error:"질문은 1~500자로 입력해 주세요."},{status:400});
   }

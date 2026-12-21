@@ -45,10 +45,12 @@ test("reviewed answers, daily limits, safe AI fallback, and consented feedback",
       OPENROUTER_API_KEY:"fixture-key", OPENROUTER_MODEL:"upstage/solar-mini-4-5",
     };
     const settings = {getRuntimeSetting:key=>values[key]??""};
-    const support = load("../src/lib/support.ts", { "./payment-plans":plans, "./runtime-settings":settings });
+    const scripts = load("../src/lib/support-scripts.ts", { "./payment-plans":plans });
+    const support = load("../src/lib/support.ts", { "./payment-plans":plans, "./support-scripts":scripts, "./runtime-settings":settings });
     const mutation = load("../src/lib/mutation-request.ts");
     let identity = {subject:"visitor:one",paid:false,token:"fixture",newToken:false};
-    const identityModule = {getSupportIdentity:async()=>identity,setSupportCookie:()=>{}};
+    let identityChecks = 0;
+    const identityModule = {getSupportIdentity:async()=>{identityChecks++;return identity;},setSupportCookie:()=>{}};
     const chat = load("../src/app/api/support/chat/route.ts", {
       "next/server":nextServer, "../../../../lib/database":database, "../../../../lib/mutation-request":mutation,
       "../../../../lib/runtime-settings":settings, "../../../../lib/support":support, "../../../../lib/support-identity":identityModule,
@@ -65,11 +67,19 @@ test("reviewed answers, daily limits, safe AI fallback, and consented feedback",
       "../../../../lib/admin":{isAdmin:user=>user.id==="admin",recordAdminAction:(...args)=>actions.push(args)},
     });
     const create = body=>admin.POST(request("/api/admin/support","POST",body));
-    const ask = message=>chat.POST(request("/api/support/chat","POST",{message}));
+    const ask = message=>chat.POST(request("/api/support/chat","POST",{message,consent:true}));
     assert.equal(chat.OPTIONS().status,403);
     assert.equal(feedback.OPTIONS().status,403);
     assert.equal(admin.OPTIONS().status,403);
     assert.equal((await chat.POST(request("/api/support/chat","POST",{message:"요금"},{"sec-fetch-site":"cross-site"}))).status,403);
+    for (const consent of [undefined,false,"true"]) {
+      const response = await chat.POST(request("/api/support/chat","POST",{message:"이용 요금이 궁금해요",consent}));
+      assert.equal(response.status,403);
+      assert.match((await response.json()).error,/동의/);
+    }
+    assert.equal((await chat.POST(request("/api/support/chat","POST",{message:"환불 문의"}))).status,403);
+    assert.equal(identityChecks,0);
+    assert.equal(db.prepare("SELECT COUNT(*) AS count FROM support_usage").get().count,0);
     currentUser = null;
     assert.equal((await create({})).status,401);
     currentUser = {id:"client"};
@@ -112,8 +122,13 @@ test("reviewed answers, daily limits, safe AI fallback, and consented feedback",
     assert.equal(JSON.stringify(sent).includes("PRIVATE-SECRET-QUESTION"),false);
     assert.equal(JSON.stringify(sent).includes("사진 공개 안내"),false);
     assert.equal(sent.messages[1].content.includes("멤버십과 결제"),true);
+    assert.match(sent.messages[0].content,/나결/);
+    assert.match(sent.messages[0].content,/질문 원문이나 이전 대화는 받지 못/);
     assert.equal(sent.max_tokens,300);
     assert.equal(sent.provider.data_collection,"deny");
+    identity = {...identity,paid:true};
+    assert.equal((await (await ask("안녕하세요")).json()).source,"script");
+    assert.equal(calls,1);
     identity = {subject:"visitor:three",paid:false,token:"fixture",newToken:false};
     assert.equal((await (await ask("알 수 없는 다른 질문")).json()).source,"human");
     assert.equal(calls,1);
@@ -139,6 +154,30 @@ test("reviewed answers, daily limits, safe AI fallback, and consented feedback",
     console.error = oldError;
     db.close();
   }
+});
+
+test("나결의 검토된 답변은 다양한 상담을 다루고 애매한 질문은 추측하지 않는다", () => {
+  const plans = load("../src/lib/payment-plans.ts");
+  const scripts = load("../src/lib/support-scripts.ts",{"./payment-plans":plans});
+  const support = load("../src/lib/support.ts",{"./payment-plans":plans,"./support-scripts":scripts,"./runtime-settings":{getRuntimeSetting:()=>""}});
+  const database = {prepare:()=>({all:()=>[]})};
+  for (const [question,expected] of [
+    ["안녕하세요!",/나결/],
+    ["사진은 몇 장 올릴 수 있나요?",/3장/],
+    ["멤버십 가격이 얼마인가요?",/49,000원/],
+    ["첫 만남 장소 추천",/카페/],
+    ["거절당해서 속상해요",/속상/],
+    ["파트너 커미션은 얼마인가요?",/10%/],
+  ]) assert.match(support.findSupportAnswer(database,question),expected);
+  for (const question of ["멤버십 가격과 환불 정책이 궁금해요","사진은 어떻게 올려요 그리고 가격은요","가격이 비싼 이유가 궁금해요"]) {
+    assert.equal(support.findSupportAnswer(database,question),null);
+  }
+  assert.equal(support.supportTopic("만남이 너무 불안해요"),"매칭과 대화");
+  assert.equal(support.supportTopic("결혼을 준비하는 마음이 걱정돼요"),"결혼 고민");
+  assert.equal(support.supportTopic("상대와 무슨 이야기를 나눌까요"),"매칭과 대화");
+  assert.equal(support.supportTopic("안전한 만남을 위한 조언"),"안전한 만남");
+  const reviewed = {prepare:()=>({all:()=>[{question:"관리자 답변",keywords:"첫,만남",answer:"운영팀의 검토 답변"}]})};
+  assert.equal(support.findSupportAnswer(reviewed,"첫 만남 장소 추천"),"운영팀의 검토 답변");
 });
 
 test("support identity uses a persistent anonymous cookie and paid membership", async () => {
