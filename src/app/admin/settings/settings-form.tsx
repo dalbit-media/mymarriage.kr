@@ -39,7 +39,7 @@ export default function SettingsForm({initialSettings,deployment}:{initialSettin
     try {
       const response=await fetch("/api/admin/settings",{
         method:"PUT",
-        headers:{"content-type":"application/json"},
+        headers:{"content-type":"application/json","x-mymarriage-request":"1"},
         body:JSON.stringify({
           values:{
             ...Object.fromEntries(settings.filter(setting=>!setting.secret&&values[setting.key]!==setting.value).map(setting=>[setting.key,values[setting.key]])),
@@ -70,7 +70,7 @@ export default function SettingsForm({initialSettings,deployment}:{initialSettin
       <h2>{group}</h2>
       <div className={styles.settingsGrid}>{settings.filter(setting=>setting.group===group).map(setting=><div className={styles.settingField} key={setting.key}>
         <span className={styles.settingHeading}>{setting.label}<small>{setting.configured?`${sourceLabel[setting.source]??setting.source} · 설정됨`:"미설정"}</small></span>
-        {setting.key==="ENGAGEMENT_BASELINES_ENABLED"?<select aria-label={setting.label} disabled={reset.includes(setting.key)||clear.includes(setting.key)} value={values[setting.key]||"true"} onChange={event=>setValues(current=>({...current,[setting.key]:event.target.value}))}><option value="true">사용</option><option value="false">사용 안 함</option></select>:<input
+        {["ENGAGEMENT_BASELINES_ENABLED","SUPPORT_ENABLED","SUPPORT_AI_ENABLED"].includes(setting.key)?<select aria-label={setting.label} disabled={reset.includes(setting.key)||clear.includes(setting.key)} value={values[setting.key]??""} onChange={event=>setValues(current=>({...current,[setting.key]:event.target.value}))}><option value="true">사용</option><option value="false">사용 안 함</option></select>:<input
           type={setting.secret?"password":"text"}
           disabled={reset.includes(setting.key)||clear.includes(setting.key)}
           aria-label={setting.label}

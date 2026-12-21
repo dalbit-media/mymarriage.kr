@@ -10,8 +10,11 @@ import styles from "./partner.module.css";
 
 const commissionPercent = Math.round(partnerCommissionRate * 100);
 const monthlyPrice = membershipPlans["1month"].price;
-const monthlyCommission = Math.floor(monthlyPrice * partnerCommissionRate);
-const description = "내 일정에 맞춰 시작하는 나의결혼 파트너 프로그램. 소개 고객의 유료 결제에 평생 최소 10% 커미션, 우수 성과 파트너에게는 추가 커미션을 제공합니다.";
+const earningsScenarios = [
+  { members: 10, bonusQuarters: 0 },
+  ...Array.from({ length: 40 }, (_, index) => ({ members: (index + 1) * 250, bonusQuarters: index + 1 + (index === 39 ? 2 : 0) })),
+];
+const description = "나만의 소개 링크를 공유하며 쉽게 시작하는 나의결혼 파트너 프로그램. 소개 고객의 유료 결제에 평생 최소 10% 커미션을 제공합니다.";
 
 export const metadata: Metadata = {
   title: "파트너 프로그램 · 내 속도로 쌓는 장기 비즈니스",
@@ -60,14 +63,14 @@ export default async function PartnerPage() {
       <section className={styles.hero}>
         <div className={styles.heroCopy}>
           <p className={styles.eyebrow}>NAUI GYEOL · PARTNER PROGRAM</p>
-          <h1>좋은 인연을 소개하고,<br/><em>내 속도로 오래</em><br/>성장하는 비즈니스.</h1>
-          <p className={styles.lead}>단기 모집보다 오래가는 고객 관계에 집중하세요. 본업과 일상에 맞춰 활동하고, 소개 고객의 유료 이용이 이어지는 동안 커미션을 쌓아가는 파트너 프로그램입니다.</p>
+          <h1>링크 공유로 시작해,<br/><em>평생 커미션을</em><br/>쌓아가는 비즈니스.</h1>
+          <p className={styles.lead}>파트너 등록 후 나만의 소개 링크를 공유하세요. 링크로 연결된 고객이 유료 결제할 때마다 커미션이 적립됩니다. 본업과 일상에 맞춰 내 속도로 오래 이어가세요.</p>
           <div className={styles.actions}>{action}<a className={styles.textLink} href="#commission">커미션 구조 알아보기 <ArrowUpRight size={17} aria-hidden="true"/></a></div>
           <p className={styles.heroNote}><Check size={15} aria-hidden="true"/>무료 파트너 등록 <span/>매칭 프로필 작성 없이 시작</p>
         </div>
         <aside className={styles.modelCard} aria-label="파트너 커미션 구조">
           <p>LONG-TERM PARTNERSHIP</p>
-          <div className={styles.rate}><strong>{commissionPercent}<small>%</small></strong><span>기본 커미션<br/><b>최소 {commissionPercent}%부터</b></span></div>
+          <div className={styles.rate}><strong>{commissionPercent}<small>%+</small></strong><span>기본 커미션<br/><b>유료 결제마다</b></span></div>
           <div className={styles.relationship}><Link2 size={22} aria-hidden="true"/><div><strong>소개는 한 번, 관계는 오래</strong><p>연결된 고객의 유료 결제마다, 기간 제한 없이.</p></div></div>
           <ol className={styles.timeline}><li><span>첫 유료 결제</span><b>커미션 적립</b></li><li><span>다음 유료 결제</span><b>다시 적립</b></li><li><span>그 이후에도</span><InfinityIcon size={24} aria-label="소개 관계에 기간 제한 없음"/></li></ol>
           <p className={styles.rewardNote}><TrendingUp size={18} aria-hidden="true"/>우수 성과 파트너는 추가 커미션</p>
@@ -86,8 +89,22 @@ export default async function PartnerPage() {
           <article className={styles.baseCard}><span>모든 파트너의 기본</span><strong>{commissionPercent}%<small>최소 커미션</small></strong><ul><li><Check size={16} aria-hidden="true"/>소개 관계에 기간 제한 없음</li><li><Check size={16} aria-hidden="true"/>1개월권·3개월권 결제 모두 적용</li><li><Check size={16} aria-hidden="true"/>유료 재결제에도 계속 적립</li></ul></article>
           <article className={styles.performanceCard}><TrendingUp size={28} aria-hidden="true"/><span>우수 성과 파트너</span><h3>좋은 성과에는<br/>더 높은 커미션.</h3><p>유료 전환, 고객 유지와 소개 품질을 검토해 기본 커미션에 추가 보상을 제공합니다. 우대율과 적용 조건은 개별 안내하며, 기본 {commissionPercent}%는 유지됩니다.</p><small>추가 커미션은 안내된 비율로 이후 승인된 결제에 적용됩니다.</small></article>
         </div>
-        <div className={styles.example}><div><p>계산 예시 · 수익 보장 아님</p><h3>소개 고객 10명이 1개월권을 결제했다면</h3><span>10명 × {monthlyPrice.toLocaleString("ko-KR")}원 × 기본 {commissionPercent}%</span></div><strong>{(monthlyCommission * 10).toLocaleString("ko-KR")}원<small>해당 결제에 대한 기본 커미션</small></strong></div>
-        <p className={styles.finePrint}>예시는 현재 1개월권 가격과 기본 비율을 적용한 단순 계산입니다. 실제 수익은 소개 고객 수와 결제·유지 여부에 따라 달라집니다. 3개월권은 실제 결제금액을 기준으로 결제 승인 시 적립되며, 매달 자동 지급되는 상품이 아닙니다. 다른 파트너의 모집 자체에는 커미션이 발생하지 않습니다.</p>
+        <div className={styles.earnings}>
+          <div className={styles.earningsHeading}><p className={styles.eyebrow}>EARNINGS EXAMPLES</p><h3>활성 고객 수에 따른 예상 수수료</h3><p>월 결제 고객 250명마다 예시 보너스가 0.25%p씩 증가하며, 10,000명 이상에서는 달성 보너스 0.50%p를 더해 총 20.50%가 됩니다. 그 이상의 실적에 대한 추가 보너스는 별도 협의합니다.<br/>각 단계의 최소 고객이 매달 1개월권 {monthlyPrice.toLocaleString("ko-KR")}원을 결제하고 같은 실적이 12개월 유지되는 경우를 가정합니다.<br/>표의 금액은 세전입니다.<br/><strong>추가 보너스는 성과 검토 후 승인되며 자동 적용되지 않습니다.</strong></p></div>
+          <p className={styles.tableHint}>표를 상하좌우로 스크롤하여 모든 단계를 확인하세요.</p>
+          <div className={styles.earningsTableWrap} role="region" aria-label="예상 수수료 표" tabIndex={0}>
+            <table className={styles.earningsTable}>
+              <caption>소개 고객 수와 가정한 추가 커미션에 따른 예상 수수료</caption>
+              <thead><tr><th scope="col">월 결제 고객</th><th scope="col">예시 보너스</th><th scope="col">가정한 총 비율</th><th scope="col">월 예상 수수료</th><th scope="col">연 예상 수수료</th></tr></thead>
+              <tbody>{earningsScenarios.map(({members,bonusQuarters})=>{
+                const totalQuarters=commissionPercent*4+bonusQuarters;
+                const monthly=members*Math.floor(monthlyPrice*totalQuarters/400);
+                return <tr key={members}><th scope="row">{members.toLocaleString("ko-KR")}명{bonusQuarters>0?" 이상":""}</th><td>+{(bonusQuarters/4).toFixed(2)}%p</td><td>{(totalQuarters/4).toFixed(2)}%</td><td>{monthly.toLocaleString("ko-KR")}원</td><td>{(monthly*12).toLocaleString("ko-KR")}원</td></tr>;
+              })}</tbody>
+            </table>
+          </div>
+        </div>
+        <p className={styles.finePrint}>보너스는 계산을 위한 제안 예시이며 고객 수에 따라 자동 적용되지 않습니다. 실제 우대율은 성과 검토 후 개별 안내하며, 승인된 비율은 이후 결제에 적용됩니다. 표의 고객은 해당 월에 1개월권을 결제한 소개 고객이며, 예상액은 각 결제의 수수료를 원 단위로 내림하여 계산합니다. 연 예상액은 같은 고객 수와 비율이 12개월 유지된다는 가정입니다. 멤버십은 자동 갱신되지 않으며 3개월권은 실제 결제금액을 기준으로 결제 승인 시 적립됩니다. 금액은 세전 추정 수수료로 급여나 수익을 보장하지 않습니다. 다른 파트너의 모집 자체에는 커미션이 발생하지 않습니다.</p>
       </section>
       <section className={styles.section} id="how">
         <div className={styles.sectionHeading}><p className={styles.eyebrow}>A SIMPLE START</p><h2>계정에서 첫 소개까지,<br/>복잡하지 않게.</h2></div>

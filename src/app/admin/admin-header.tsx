@@ -10,15 +10,7 @@ const adminNavigation = [
   ["/admin", "개요"],
   ["/admin/profiles", "프로필"],
   ["/admin/partners", "파트너"],
-  ["/admin/payments", "결제"],
-  ["/admin/commissions", "수수료"],
-  ["/admin/settings", "설정"],
-  ["/admin/audit", "관리자 이력"],
-  ["/admin/users", "사용자"],
-  ["/admin/growth", "성장"],
-  ["/admin/activity", "활동"],
-  ["/admin/telemetry", "텔레메트리"],
-  ["/admin/risk", "위험"],
+  ["/admin/manage", "운영·설정"],
 ] as const;
 
 const partnerNavigation = [
@@ -34,16 +26,18 @@ const adManagementNavigation = [
 
 export default function AdminHeader({
   admin,
-  adManagerOnly,
+  adManager,
+  partner,
   partnerCenterView,
 }: {
   admin: boolean;
-  adManagerOnly: boolean;
+  adManager: boolean;
+  partner: boolean;
   partnerCenterView: boolean;
 }) {
   const pathname = usePathname();
   const adManagementView =
-    adManagerOnly || (admin && !partnerCenterView && pathname.startsWith("/admin/ads"));
+    (adManager || (admin && !partnerCenterView)) && pathname.startsWith("/admin/ads");
   const navigation = adManagementView
     ? adManagementNavigation
     : partnerCenterView
@@ -52,13 +46,13 @@ export default function AdminHeader({
 
   return (
     <header className={styles.header}>
-      <BrandLogo admin partnerCenter={partnerCenterView} adManagement={adManagementView} />
+      <BrandLogo admin partnerCenter={partnerCenterView && !adManagementView} adManagement={adManagementView} />
       <nav
         aria-label={
-          partnerCenterView
-            ? "파트너 메뉴"
-            : adManagementView
-              ? "광고 관리 메뉴"
+          adManagementView
+            ? "광고 관리 메뉴"
+            : partnerCenterView
+              ? "파트너 메뉴"
               : "관리자 메뉴"
         }
       >
@@ -68,29 +62,24 @@ export default function AdminHeader({
           </Link>
         ))}
       </nav>
-      {admin && (
-        <div className={styles.headerActions}>
-          {adManagementView ? (
-            <Link className={styles.actionButton} href="/admin">
-              전체 관리자 모드로 돌아가기
-            </Link>
-          ) : (
-            <>
-              {!partnerCenterView && (
-                <Link className={styles.actionButton} href="/admin/ads">
-                  광고 관리
-                </Link>
-              )}
-              <form className={styles.modeToggle} action={setAdminMode}>
-                <input type="hidden" name="mode" value={partnerCenterView ? "full" : "partner"} />
-                <button type="submit">
-                  {partnerCenterView ? "전체 관리자 모드 열기" : "파트너 센터"}
-                </button>
-              </form>
-            </>
-          )}
-        </div>
-      )}
+      <div className={styles.headerActions}>
+        {admin && !adManagementView && (
+          <>
+            {!partnerCenterView && (
+              <Link className={styles.actionButton} href="/admin/ads">광고 관리</Link>
+            )}
+            <form className={styles.modeToggle} action={setAdminMode}>
+              <input type="hidden" name="mode" value={partnerCenterView ? "full" : "partner"} />
+              <button type="submit">{partnerCenterView ? "전체 관리자 모드 열기" : "파트너 센터"}</button>
+            </form>
+          </>
+        )}
+        {!admin && adManager && partner && (
+          <Link className={styles.actionButton} href={adManagementView ? "/admin" : "/admin/ads"}>{adManagementView ? "파트너 센터" : "광고 관리"}</Link>
+        )}
+        {admin && adManagementView && <Link className={styles.actionButton} href="/admin">돌아가기</Link>}
+        <form className={styles.modeToggle} action="/api/auth/logout" method="post"><button type="submit">로그아웃</button></form>
+      </div>
     </header>
   );
 }

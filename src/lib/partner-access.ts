@@ -23,7 +23,6 @@ export async function requirePartner() {
     if (await isFullAdminMode(user.id)) redirect("/admin");
     return user;
   }
-  if (isAdManager(user)) redirect("/admin/ads");
-  if (!isPartner(user)) redirect("/admin");
+  if (!isPartner(user)) redirect(isAdManager(user) ? "/admin/ads" : "/admin");
   return user;
 }

@@ -25,7 +25,7 @@ export default function CommissionAction({ partnerUserId, commissionPercent }: {
     } finally { setPending(false); }
   }
   return <form className={styles.commissionAction} onSubmit={submit}>
-    <label><input aria-label="파트너 커미션 비율" type="number" min={partnerCommissionRate * 100} max={100} step={1} value={percent} disabled={pending} onChange={event=>{setPercent(event.target.value);setSaved(false)}} required/>%</label>
+    <label><input aria-label="파트너 커미션 비율" type="number" min={partnerCommissionRate * 100} max={100} step={0.25} value={percent} disabled={pending} onChange={event=>{setPercent(event.target.value);setSaved(false)}} required/>%</label>
     <button disabled={pending}>{pending ? "저장 중..." : "저장"}</button>
     {error&&<small role="alert">{error}</small>}
     {saved&&<small className={styles.settingsMessage} role="status">이후 결제에 적용됩니다.</small>}

@@ -6,12 +6,14 @@ export async function GET(request: Request, { params }: { params: Promise<{ prov
   const { provider } = await params;
   const origin = new URL(request.url).origin;
   const partnerSignup = new URL(request.url).searchParams.get("next") === "/partner";
+  const advertiserSignup = new URL(request.url).searchParams.get("next") === "/online-fair/manage";
   const signupUrl = new URL("/signup", origin);
   if (partnerSignup) signupUrl.searchParams.set("next", "/partner");
+  if (advertiserSignup) signupUrl.searchParams.set("next", "/online-fair/manage");
   if (!isSocialProvider(provider)) { signupUrl.searchParams.set("error", "provider_unknown"); return NextResponse.redirect(signupUrl); }
   const settings = getProviderSettings(provider);
   if (!settings) { signupUrl.searchParams.set("error", "provider_unavailable"); signupUrl.searchParams.set("provider", provider); return NextResponse.redirect(signupUrl); }
-  const context = createOAuthContext(provider, partnerSignup);
+  const context = createOAuthContext(provider, partnerSignup, advertiserSignup);
   const redirectUri = `${origin}/api/auth/oauth/${provider}/callback`;
   const authorization = new URL(settings.authorizationUrl);
   authorization.searchParams.set("client_id", settings.clientId);

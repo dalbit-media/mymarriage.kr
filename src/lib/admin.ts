@@ -19,6 +19,7 @@ export function isAdmin(user:UserRecord|null){
 
 export function isAdManager(user:UserRecord|null){
   if(!user)return false;
+  if(getDatabase().prepare("SELECT 1 FROM ad_managers WHERE user_id = ?").get(user.id))return true;
   const allowed=new Set(getRuntimeSetting("AD_MANAGER_IDENTIFIERS").split(",").map(value=>value.trim().toLowerCase()).filter(Boolean));
   return Boolean((user.email&&allowed.has(user.email.toLowerCase()))||(user.phone&&allowed.has(user.phone.toLowerCase())));
 }

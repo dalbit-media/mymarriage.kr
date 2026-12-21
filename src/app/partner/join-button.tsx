@@ -13,7 +13,7 @@ export default function JoinButton() {
     setPending(true);
     setError("");
     try {
-      const response = await fetch("/api/partner", { method: "POST" });
+      const response = await fetch("/api/partner", { method: "POST", headers: { "x-partner-registration": "1" } });
       const result = await response.json() as { ok?: boolean; error?: string };
       if (!response.ok || result.ok !== true) {
         setError(result.error ?? "파트너 등록에 실패했습니다.");

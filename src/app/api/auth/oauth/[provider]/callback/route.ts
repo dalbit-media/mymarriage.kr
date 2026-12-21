@@ -11,6 +11,7 @@ async function completeOAuth(request: Request, providerValue: string, values: UR
   const context = readOAuthContext(cookieStore.get(oauthCookieName)?.value);
   const signupUrl = new URL("/signup", origin);
   if (context?.partnerSignup) signupUrl.searchParams.set("next", "/partner");
+  if (context?.advertiserSignup) signupUrl.searchParams.set("next", "/online-fair/manage");
   cookieStore.delete(oauthCookieName);
   const code = values.get("code");
   const state = values.get("state");
@@ -23,7 +24,7 @@ async function completeOAuth(request: Request, providerValue: string, values: UR
     await createSession(userId);
     if (context.partnerSignup) registerPartner(userId);
     cookieStore.delete(referralCookieName);
-    return NextResponse.redirect(`${origin}${context.partnerSignup ? "/admin" : "/profile"}`);
+    return NextResponse.redirect(`${origin}${context.partnerSignup ? "/admin" : context.advertiserSignup ? "/online-fair/manage" : "/profile"}`);
   } catch (error) {
     console.error("Could not complete OAuth sign-in", error);
     signupUrl.searchParams.set("error", "oauth_failed");

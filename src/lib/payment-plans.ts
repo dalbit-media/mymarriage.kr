@@ -10,3 +10,8 @@ export function isMembershipPlan(value: unknown): value is MembershipPlan {
 }
 
 export const partnerCommissionRate = 0.1;
+
+export function isValidPartnerCommissionPercent(value: unknown): value is number {
+  return typeof value === "number" && Number.isSafeInteger(value * 4) &&
+    value >= partnerCommissionRate * 100 && value <= 100;
+}

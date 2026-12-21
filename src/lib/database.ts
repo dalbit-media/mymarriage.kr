@@ -18,7 +18,7 @@ declare global {
   var matchmakerDatabaseSchemaVersion: number | undefined;
 }
 
-const databaseSchemaVersion = 11;
+const databaseSchemaVersion = 15;
 
 function initializeDatabase(database: DatabaseSync) {
   database.exec(`
@@ -38,6 +38,10 @@ function initializeDatabase(database: DatabaseSync) {
       user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
       created_at TEXT NOT NULL
     );
+    CREATE TABLE IF NOT EXISTS ad_managers (
+      user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+      created_at TEXT NOT NULL
+    );
     INSERT OR IGNORE INTO admin_users (user_id, created_at)
     SELECT id, created_at FROM users
     WHERE NOT EXISTS (SELECT 1 FROM admin_users)
@@ -54,6 +58,32 @@ function initializeDatabase(database: DatabaseSync) {
       value TEXT NOT NULL,
       updated_by TEXT REFERENCES admin_users(user_id) ON DELETE SET NULL,
       updated_at TEXT NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS support_knowledge (
+      id TEXT PRIMARY KEY,
+      question TEXT NOT NULL,
+      keywords TEXT NOT NULL,
+      answer TEXT NOT NULL,
+      active INTEGER NOT NULL DEFAULT 1 CHECK (active IN (0, 1)),
+      created_at TEXT NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS support_feedback (
+      id TEXT PRIMARY KEY,
+      subject TEXT NOT NULL,
+      question TEXT NOT NULL,
+      answer TEXT NOT NULL,
+      created_at TEXT NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS support_feedback_created_idx ON support_feedback(created_at);
+    CREATE TABLE IF NOT EXISTS support_usage (
+      subject TEXT NOT NULL,
+      day TEXT NOT NULL,
+      count INTEGER NOT NULL CHECK (count >= 0),
+      PRIMARY KEY (subject, day)
+    );
+    CREATE TABLE IF NOT EXISTS support_ai_usage (
+      day TEXT PRIMARY KEY,
+      count INTEGER NOT NULL CHECK (count >= 0)
     );
     CREATE TABLE IF NOT EXISTS admin_audit_log (
       id TEXT PRIMARY KEY,
@@ -82,6 +112,7 @@ function initializeDatabase(database: DatabaseSync) {
       user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
       code TEXT NOT NULL UNIQUE,
       commission_percent INTEGER NOT NULL DEFAULT 10 CHECK (commission_percent BETWEEN 10 AND 100 AND typeof(commission_percent) = 'integer'),
+      commission_fraction_quarters INTEGER NOT NULL DEFAULT 0 CHECK (typeof(commission_fraction_quarters) = 'integer' AND commission_fraction_quarters BETWEEN 0 AND 3 AND (commission_percent < 100 OR commission_fraction_quarters = 0)),
       created_at TEXT NOT NULL
     );
     CREATE TABLE IF NOT EXISTS referral_visits (
@@ -115,6 +146,20 @@ function initializeDatabase(database: DatabaseSync) {
       paid_at TEXT
     );
     CREATE INDEX IF NOT EXISTS payments_user_created_idx ON payments(user_id, created_at DESC);
+    CREATE TABLE IF NOT EXISTS promo_codes (
+      code TEXT PRIMARY KEY,
+      discount_percent INTEGER NOT NULL CHECK (typeof(discount_percent) = 'integer' AND discount_percent BETWEEN 1 AND 99),
+      active INTEGER NOT NULL DEFAULT 1 CHECK (active IN (0, 1)),
+      created_at TEXT NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS payment_promotions (
+      payment_id TEXT PRIMARY KEY REFERENCES payments(id) ON DELETE CASCADE,
+      code TEXT NOT NULL REFERENCES promo_codes(code) ON DELETE RESTRICT,
+      original_amount INTEGER NOT NULL CHECK (original_amount > 0),
+      discount_amount INTEGER NOT NULL CHECK (discount_amount > 0 AND discount_amount < original_amount),
+      discount_percent INTEGER NOT NULL CHECK (discount_percent BETWEEN 1 AND 99)
+    );
+    CREATE INDEX IF NOT EXISTS payment_promotions_code_idx ON payment_promotions(code);
     CREATE TABLE IF NOT EXISTS memberships (
       user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
       expires_at TEXT NOT NULL,
@@ -336,6 +381,7 @@ function initializeDatabase(database: DatabaseSync) {
   }
   const partnerColumns = database.prepare("PRAGMA table_info(partners)").all() as { name: string }[];
   if (!partnerColumns.some(({ name }) => name === "commission_percent")) database.exec("ALTER TABLE partners ADD COLUMN commission_percent INTEGER NOT NULL DEFAULT 10 CHECK (commission_percent BETWEEN 10 AND 100 AND typeof(commission_percent) = 'integer')");
+  if (!partnerColumns.some(({ name }) => name === "commission_fraction_quarters")) database.exec("ALTER TABLE partners ADD COLUMN commission_fraction_quarters INTEGER NOT NULL DEFAULT 0 CHECK (typeof(commission_fraction_quarters) = 'integer' AND commission_fraction_quarters BETWEEN 0 AND 3 AND (commission_percent < 100 OR commission_fraction_quarters = 0))");
   const commissionColumns = database.prepare("PRAGMA table_info(partner_commissions)").all() as { name: string }[];
   if (!commissionColumns.some(({ name }) => name === "status")) database.exec("ALTER TABLE partner_commissions ADD COLUMN status TEXT NOT NULL DEFAULT 'pending'");
   if (!commissionColumns.some(({ name }) => name === "payout_id")) database.exec("ALTER TABLE partner_commissions ADD COLUMN payout_id TEXT REFERENCES commission_payouts(id) ON DELETE SET NULL");

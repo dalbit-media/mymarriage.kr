@@ -25,74 +25,76 @@ function handler(authenticated = true) {
     throw new Error(`Unexpected route import: ${id}`);
   };
   new Function("require", "module", "exports", source)(require, compiledModule, compiledModule.exports);
-  return { POST: compiledModule.exports.POST, state };
+  return { POST: compiledModule.exports.POST, OPTIONS: compiledModule.exports.OPTIONS, state };
 }
 
-test("joins from the actual IPv4 host despite NextRequest URL normalization", async () => {
+test("enrolls an authenticated user when Origin is omitted", async () => {
   const route = handler();
   const request = new NextRequest("http://127.0.0.1:3003/api/partner", {
-    method: "POST", headers: { host: "127.0.0.1:3003", origin: "http://127.0.0.1:3003" },
+    method: "POST", headers: { "x-partner-registration": "1" },
   });
   const response = await route.POST(request);
   assert.equal(response.status, 200);
   assert.deepEqual(await response.json(), { ok: true });
   assert.deepEqual(route.state.registrations, ["partner-origin-fixture"]);
+  assert.equal(response.headers.get("access-control-allow-origin"), null);
 });
 
-test("joins from the actual IPv6 host despite NextRequest URL normalization", async () => {
+test("enrolls an authenticated same-origin caller behind a rewritten proxy host", async () => {
   const route = handler();
-  const response = await route.POST(new NextRequest("http://[::1]:3003/api/partner", {
-    method: "POST", headers: { host: "[::1]:3003", origin: "http://[::1]:3003" },
+  const response = await route.POST(new NextRequest("http://localhost:3003/api/partner", {
+    method: "POST", headers: { host: "internal-proxy:3003", origin: "https://public.example.test", "x-partner-registration": "1", "sec-fetch-site": "same-origin" },
   }));
   assert.equal(response.status, 200);
   assert.equal(route.state.registrations.length, 1);
 });
 
-test("preserves ordinary localhost, HTTPS and canonical default-port requests", async () => {
+test("preserves local, IPv6 and HTTPS registration requests", async () => {
   for (const [url, host, origin] of [
     ["http://localhost:3003/api/partner", "localhost:3003", "http://localhost:3003"],
     ["https://example.test/api/partner", "example.test", "https://example.test"],
-    ["https://example.test/api/partner", "EXAMPLE.test:443", "https://example.test"],
+    ["http://[::1]:3003/api/partner", "[::1]:3003", "http://[::1]:3003"],
   ]) {
     const route = handler();
-    assert.equal((await route.POST(new NextRequest(url, { method: "POST", headers: { host, origin } }))).status, 200);
+    assert.equal((await route.POST(new NextRequest(url, { method: "POST", headers: { host, origin, "x-partner-registration": "1" } }))).status, 200);
   }
 });
 
-test("rejects cross-site, cross-port, cross-scheme and malformed authorities before authentication", async () => {
-  for (const [host, origin] of [
-    ["127.0.0.1:3003", "https://attacker.test"],
-    ["127.0.0.1:3003", "http://localhost:3003"],
-    ["127.0.0.1:3003", "http://127.0.0.1:3004"],
-    ["127.0.0.1:3003", "https://127.0.0.1:3003"],
-    ["127.0.0.1:3003", "null"],
-    ["127.0.0.1:3003", ""],
-    ["user@127.0.0.1:3003", "http://127.0.0.1:3003"],
-    ["127.0.0.1:3003/path", "http://127.0.0.1:3003"],
-    ["127.0.0.1:3003?query", "http://127.0.0.1:3003"],
-    ["127.0.0.1:invalid", "http://127.0.0.1:3003"],
-  ]) {
+test("rejects form-like requests and incorrect registration headers before authentication", async () => {
+  for (const value of ["", "0", "true"]) {
     const route = handler();
     const response = await route.POST(new NextRequest("http://127.0.0.1:3003/api/partner", {
-      method: "POST", headers: { host, ...(origin ? { origin } : {}) },
+      method: "POST", headers: { origin: "http://127.0.0.1:3003", ...(value ? { "x-partner-registration": value } : {}) },
     }));
-    assert.equal(response.status, 403, `${host} / ${origin}`);
+    assert.equal(response.status, 403);
     assert.equal(route.state.authCalls, 0);
     assert.deepEqual(route.state.registrations, []);
   }
 });
 
-test("retains Request URL validation when no Host header is supplied", async () => {
+test("rejects cross-origin Fetch Metadata even with the registration header", async () => {
+  for (const site of ["cross-site", "same-site", "invalid", ""]) {
+    const route = handler();
+    assert.equal((await route.POST(new NextRequest("https://example.test/api/partner", {
+      method: "POST", headers: { "x-partner-registration": "1", "sec-fetch-site": site },
+    }))).status, 403);
+    assert.equal(route.state.authCalls, 0);
+    assert.deepEqual(route.state.registrations, []);
+  }
+});
+
+test("rejects CORS preflight so cross-origin scripts cannot send the registration header", () => {
   const route = handler();
-  assert.equal((await route.POST(new Request("https://example.test/api/partner", {
-    method: "POST", headers: { origin: "https://example.test" },
-  }))).status, 200);
+  const response = route.OPTIONS();
+  assert.equal(response.status, 403);
+  assert.equal(response.headers.get("access-control-allow-origin"), null);
+  assert.equal(route.state.authCalls, 0);
 });
 
 test("a legitimate local origin still requires a signed-in account", async () => {
   const route = handler(false);
   const response = await route.POST(new NextRequest("http://127.0.0.1:3003/api/partner", {
-    method: "POST", headers: { host: "127.0.0.1:3003", origin: "http://127.0.0.1:3003" },
+    method: "POST", headers: { "x-partner-registration": "1" },
   }));
   assert.equal(response.status, 401);
   assert.deepEqual(route.state.registrations, []);

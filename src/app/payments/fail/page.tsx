@@ -11,7 +11,7 @@ export default function PaymentFailPage() {
     if (orderId) {
       void fetch("/api/payments/fail", {
         method: "POST",
-        headers: { "content-type": "application/json" },
+        headers: { "content-type": "application/json", "x-mymarriage-request": "1" },
         body: JSON.stringify({ orderId }),
       }).then(response => {
         if (!response.ok) console.error("Could not mark the Toss payment order as failed", { status: response.status });

@@ -26,7 +26,7 @@ export default function PaymentSuccessPage() {
     }
     void fetch("/api/payments/confirm", {
       method: "POST",
-      headers: { "content-type": "application/json" },
+      headers: { "content-type": "application/json", "x-mymarriage-request": "1" },
       body: JSON.stringify({ paymentKey, orderId, amount }),
     }).then(async response => {
       const result = await response.json() as { error?: string; expiresAt?: string };

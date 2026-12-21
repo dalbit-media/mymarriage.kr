@@ -34,7 +34,7 @@ function PartnerDashboard({ userId }: { userId: string }) {
       (SELECT COALESCE(SUM(amount), 0) FROM partner_commissions WHERE partner_user_id = ? AND status = 'pending' AND reversed_at IS NULL) AS pending_commission,
       (SELECT COALESCE(SUM(amount), 0) FROM partner_commissions WHERE partner_user_id = ? AND status = 'paid' AND reversed_at IS NULL) AS paid_commission
   `).get(userId, userId, userId, userId, userId) as PartnerSummary;
-  const partner = database.prepare("SELECT code, commission_percent FROM partners WHERE user_id = ?").get(userId) as { code: string; commission_percent: number } | undefined;
+  const partner = database.prepare("SELECT code, commission_percent + commission_fraction_quarters / 4.0 AS commission_percent FROM partners WHERE user_id = ?").get(userId) as { code: string; commission_percent: number } | undefined;
   const recentReferrals = database.prepare(`
     SELECT
       COALESCE(NULLIF(json_extract(profiles.data, '$.nickname'), ''), '익명 회원') AS nickname,
@@ -94,7 +94,7 @@ function PartnerDashboard({ userId }: { userId: string }) {
 export default async function AdminPage() {
   const user = await getCurrentUser();
   const admin = user ? isAdmin(user) : false;
-  if (user && !admin && isAdManager(user)) redirect("/admin/ads");
+  if (user && !admin && !isPartner(user) && isAdManager(user)) redirect("/admin/ads");
   if (user && admin && !(await isFullAdminMode(user.id))) return <PartnerDashboard userId={user.id} />;
   if (user && !admin && isPartner(user)) return <PartnerDashboard userId={user.id} />;
   await requireAdmin();

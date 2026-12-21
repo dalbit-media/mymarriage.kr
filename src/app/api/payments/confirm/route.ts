@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { getDatabase } from "../../../../lib/database";
 import { getMembershipStatus } from "../../../../lib/membership";
-import { isMembershipPlan, membershipPlans, partnerCommissionRate } from "../../../../lib/payment-plans";
+import { isTrustedMutationRequest } from "../../../../lib/mutation-request";
+import { isMembershipPlan, isValidPartnerCommissionPercent, membershipPlans } from "../../../../lib/payment-plans";
 import { getRuntimeSetting } from "../../../../lib/runtime-settings";
 import { getCurrentUser } from "../../../../lib/session";
 
@@ -23,8 +24,10 @@ type TossPayment = {
   status: string;
 };
 
+export function OPTIONS() { return new NextResponse(null, { status: 403 }); }
+
 export async function POST(request: Request) {
-  if (request.headers.get("origin") !== new URL(request.url).origin) return NextResponse.json({ error: "잘못된 요청입니다." }, { status: 403 });
+  if (!isTrustedMutationRequest(request)) return NextResponse.json({ error: "잘못된 요청입니다." }, { status: 403 });
   const user = await getCurrentUser();
   if (!user) return NextResponse.json({ error: "로그인이 필요합니다." }, { status: 401 });
   const secretKey = getRuntimeSetting("TOSS_PAYMENTS_SECRET_KEY").trim();
@@ -109,9 +112,9 @@ export async function POST(request: Request) {
         ON CONFLICT(user_id) DO UPDATE SET expires_at = excluded.expires_at, updated_at = excluded.updated_at
       `).run(user.id, expiresAt, nowIso);
       if (order.partner_user_id) {
-        const partner = database.prepare("SELECT commission_percent FROM partners WHERE user_id = ?").get(order.partner_user_id) as { commission_percent: number } | undefined;
-        if (!partner || !Number.isSafeInteger(partner.commission_percent) || partner.commission_percent < partnerCommissionRate * 100 || partner.commission_percent > 100) throw new Error("Partner commission rate is invalid");
-        const commission = Math.floor(order.amount * partner.commission_percent / 100);
+        const partner = database.prepare("SELECT commission_percent + commission_fraction_quarters / 4.0 AS commission_percent FROM partners WHERE user_id = ?").get(order.partner_user_id) as { commission_percent: number } | undefined;
+        if (!partner || !isValidPartnerCommissionPercent(partner.commission_percent)) throw new Error("Partner commission rate is invalid");
+        const commission = Math.floor(order.amount * (partner.commission_percent * 4) / 400);
         database.prepare("INSERT INTO partner_commissions (payment_id, partner_user_id, amount, created_at) VALUES (?, ?, ?, ?)")
           .run(order.id, order.partner_user_id, commission, nowIso);
       }
