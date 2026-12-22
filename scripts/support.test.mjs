@@ -271,10 +271,23 @@ test("나결의 검토된 답변은 다양한 상담을 다루고 애매한 질�
   }
   assert.equal(support.immediateSafetyAnswer("상대와 마음이 잘 맞았어요"),null);
   assert.match(support.immediateSafetyAnswer("상대가 때렸어요"),/112/);
+  assert.equal(support.needsHumanSupport("약속을 취소하고 싶어요"),false);
+  assert.equal(support.needsHumanSupport("멤버십을 취소하고 싶어요"),true);
+  assert.equal(support.needsHumanSupport("취소해 주세요"),true);
+  assert.equal(support.needsHumanSupport("취소할 수 있나요?"),true);
   assert.equal(support.supportTopic("만남이 너무 불안해요"),"연애나 만남에 대한 불안");
   assert.equal(support.supportTopic("결혼을 준비하는 마음이 걱정돼요"),"연애나 만남에 대한 불안");
   assert.equal(support.supportTopic("상대와 무슨 이야기를 나눌까요"),"매칭과 대화");
   assert.equal(support.supportTopic("안전한 만남을 위한 조언"),"안전한 만남");
+  assert.equal(support.supportTopic("오늘 날씨는 어떤가요"),"기타 또는 주제 불명");
+  assert.equal(support.supportTopic("요즘 너무 외로워요"),"일반적인 고민");
+  assert.equal(support.supportConversationTopic("그럼 어떻게 해야 하나요?",["만남이 너무 불안해요"]),"연애나 만남에 대한 불안");
+  assert.equal(support.supportConversationTopic("그럼 더 알려주세요",["어떻게 해야 하나요?","만남이 너무 불안해요"]),"연애나 만남에 대한 불안");
+  assert.equal(support.supportConversationTopic("그럼 오늘 날씨는 어떤가요?",["만남이 너무 불안해요"]),"기타 또는 주제 불명");
+  assert.equal(support.supportConversationTopic("어떻게 해야 하나요?",["오늘 날씨는 어떤가요","만남이 너무 불안해요"]),"기타 또는 주제 불명");
+  assert.equal(support.supportConversationTopic("어떻게 해야 하나요?"),"기타 또는 주제 불명");
+  assert.match(support.supportFallbackAnswer("그럼 어떻게 해야 하나요?",[],["만남이 너무 불안해요"]),/인연/);
+  assert.doesNotMatch(support.supportFallbackAnswer("오늘 날씨는 어떤가요",[],[]),/멤버십|프로필/);
   const reviewed = {prepare:()=>({all:()=>[{question:"관리자 답변",keywords:"첫,만남",answer:"운영팀의 검토 답변"}]})};
   assert.equal(support.findSupportAnswer(reviewed,"첫 만남 장소 추천"),"운영팀의 검토 답변");
 });
@@ -322,12 +335,14 @@ test("상담은 공감하며 반복을 피하고 필요할 때 커뮤니티를 �
       unknown.push(result.answer);
     }
     assert.equal(new Set(unknown).size,unknown.length);
-    assert.deepEqual(conversations.recentSupportAnswers(db,"other-device",id),[]);
+    assert.deepEqual(conversations.recentSupportTurns(db,"other-device",id),[]);
     values.SUPPORT_AI_ENABLED = "true";
     let calls = 0;
+    const sent = [];
     globalThis.fetch = async (_url,options)=>{
       calls++;
       assert.equal(options.body.includes("PRIVATE-QUESTION"),false);
+      sent.push(JSON.parse(options.body));
       return Response.json({choices:[{message:{content:"일반적인 안내입니다."}}]});
     };
     const ai = await ask("PRIVATE-QUESTION 1");
@@ -343,6 +358,20 @@ test("상담은 공감하며 반복을 피하고 필요할 때 커뮤니티를 �
     assert.equal(known.source,"script");
     assert.notEqual(repeatedKnown.answer,known.answer);
     assert.equal(calls,3);
+    await ask("소개팅이 걱정돼요 PRIVATE-CONTEXT");
+    await ask("그럼 어떻게 해야 하나요?");
+    await ask("오늘 날씨 알려줘요 PRIVATE-WEATHER");
+    assert.match(sent[3].messages[1].content,/연애나 만남에 대한 불안/);
+    assert.match(sent[4].messages[1].content,/연애나 만남에 대한 불안/);
+    assert.match(sent[5].messages[1].content,/기타 또는 주제 불명/);
+    assert.match(sent[5].messages[0].content,/치료사 역할을 하거나 진단·치료하지 말고/);
+    assert.match(sent[5].messages[0].content,/요청하지 않은 서비스 홍보/);
+    assert.doesNotMatch(JSON.stringify(sent.slice(3)),/PRIVATE-CONTEXT|PRIVATE-WEATHER|그럼 어떻게 해야 하나요/);
+    await ask("약속을 취소하고 싶어요");
+    assert.equal(calls,7);
+    assert.match((await ask("상대가 때렸어요")).answer,/112/);
+    assert.equal((await ask("환불 문의")).source,"human");
+    assert.equal(calls,7);
   } finally {
     globalThis.matchmakerDatabase = oldDatabase;
     globalThis.matchmakerDatabaseSchemaVersion = oldVersion;

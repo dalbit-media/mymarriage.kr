@@ -11,10 +11,10 @@ type ProfileStats = {
   saves: number;
   recentSaves: number;
   receivedInterests: number;
-  photos: { index: number; views: number; recentViews: number }[];
+  photos: { index: number; views: number; recentViews: number; previousViews: number }[];
 };
 
-export default function ProfileStatsPanel({ photos }: { photos: string[] }) {
+function useProfileStats() {
   const [stats, setStats] = useState<ProfileStats|null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -34,8 +34,12 @@ export default function ProfileStatsPanel({ photos }: { photos: string[] }) {
     return () => { active = false; };
   }, []);
 
+  return {stats,loading,error};
+}
+
+export default function ProfileStatsPanel() {
+  const {stats,loading,error} = useProfileStats();
   const saveRate = stats?.uniqueVisitors ? Math.round(stats.saves / stats.uniqueVisitors * 100) : 0;
-  const rankedPhotos = stats?.photos ? [...stats.photos].sort((left, right) => right.views - left.views || left.index - right.index) : [];
 
   return <section className={styles.panel}>
     <header className={styles.heading}>
@@ -49,14 +53,21 @@ export default function ProfileStatsPanel({ photos }: { photos: string[] }) {
         <article><span>받은 관심</span><strong>{stats.receivedInterests.toLocaleString("ko-KR")}건</strong><small>다른 회원이 보낸 관심 표현</small></article>
         <article><span>저장 전환율</span><strong>{saveRate}%</strong><small>방문자 중 현재 프로필을 저장한 비율</small></article>
       </div>
-      <section className={styles.photoSection}>
-        <div className={styles.photoHeading}><div><p>PHOTO PERFORMANCE</p><h3>사진별 반응</h3></div><span>사진이 화면에 표시되면 조회로 집계됩니다.</span></div>
-        {rankedPhotos.length? <div className={styles.photoGrid}>{rankedPhotos.map((photo) => <article key={photo.index}>
-          <div className={styles.photoFrame}>{photos[photo.index]?<Image src={photos[photo.index]} alt={`프로필 사진 ${photo.index+1}`} width={320} height={400} unoptimized/>:<span>사진 없음</span>}</div>
-          <div className={styles.photoCopy}><strong>{photo.index===0?"대표 사진":`사진 ${photo.index+1}`}</strong><b>{photo.views.toLocaleString("ko-KR")}명</b><small>최근 30일 {photo.recentViews.toLocaleString("ko-KR")}명</small></div>
-        </article>)}</div>:<p className={styles.message}>등록된 사진이 없습니다.</p>}
-        <p className={styles.note}>사진별 조회는 통계 기능 적용 이후, 다른 회원이 사진을 실제로 확인한 경우부터 집계됩니다. 본인의 조회는 포함되지 않습니다.</p>
-      </section>
     </>}
+  </section>;
+}
+
+export function PhotoReactions({photos}:{photos:string[]}) {
+  const {stats,loading,error} = useProfileStats();
+  const topPhoto = stats?.photos.filter(photo=>Boolean(photos[photo.index]) && photo.recentViews>0)
+    .sort((left,right)=>right.recentViews-left.recentViews || left.index-right.index)[0];
+  const change = topPhoto ? topPhoto.recentViews-topPhoto.previousViews : 0;
+  return <section className={styles.photoSection} aria-labelledby="photo-reactions-title">
+    <div className={styles.photoHeading}><div><p>PHOTO PERFORMANCE</p><h2 id="photo-reactions-title">사진별 반응</h2></div><span>최근 30일 가장 많이 본 사진</span></div>
+    {loading?<p className={styles.message} role="status">사진 반응을 불러오는 중입니다.</p>:error?<p className={styles.error} role="alert">{error}</p>:topPhoto?<article className={styles.topPhoto}>
+      <div className={styles.photoFrame}><Image src={photos[topPhoto.index]} alt={`프로필 사진 ${topPhoto.index+1}`} width={120} height={150} unoptimized/></div>
+      <div className={styles.photoCopy}><strong>{topPhoto.index===0?"대표 사진":`사진 ${topPhoto.index+1}`}</strong><b>최근 30일 {topPhoto.recentViews.toLocaleString("ko-KR")}명</b><small>이전 30일 대비 {change===0?"변화 없음":`${change>0?"+":"−"}${Math.abs(change).toLocaleString("ko-KR")}명`} · 이전 {topPhoto.previousViews.toLocaleString("ko-KR")}명</small></div>
+    </article>:<p className={styles.message}>{photos.length?"최근 30일에 확인된 사진 반응이 없습니다.":"등록된 사진이 없습니다."}</p>}
+    <p className={styles.note}>사진을 실제로 확인한 다른 회원 수입니다. 같은 회원이 여러 번 봐도 기간별로 한 명으로 집계되며, 본인의 조회는 제외됩니다.</p>
   </section>;
 }

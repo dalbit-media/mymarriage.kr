@@ -10,7 +10,7 @@ import BrandLogo from "../brand-logo";
 import { CatalogProfile, seedProfiles } from "../catalog-data";
 import PaymentModal, { MembershipPlan } from "../payment-modal";
 import ProfileCard, { GenderIcon } from "../profile-card";
-import ProfileStatsPanel from "./profile-stats";
+import ProfileStatsPanel, { PhotoReactions } from "./profile-stats";
 import ReceivedLikes from "./received-likes";
 import MessageCenter from "../messages/message-center";
 import ProfilePlaceholderPhoto from "../profile-placeholder-photo";
@@ -572,7 +572,7 @@ function ProfileDashboard(){
       <div hidden={dashboardTab==="stats"}>
       {dashboardTab==="profile"?<section className={`${styles.dashboardContent} ${styles.myProfileLayout}`}><div className={styles.myCardColumn}><span>MY PROFILE CARD</span><Link href={`/profiles/${userId}`} className={styles.profileCardLink} aria-label={`내 프로필 상세 보기: ${profile.nickname}`}><ProfileCard name={profile.nickname} meta={[profile.role,profile.age].filter(Boolean).join(" · ")} standout={profileStandout(profile)} image={profile.photos[0]} emojis={profile.emojis} bio={profile.bio} tags={[...profile.personality,profile.mbti]} location={profile.locations.join(" · ")} marriage={[profile.marriageHistory,profile.marriageTiming].filter(Boolean).join(" · ")} profileTheme={profile.profileTheme} compact/></Link></div><div className={styles.detailGrid} data-profile-theme={profile.profileTheme||undefined}>{[
         ["기본 정보",[profile.age,profile.height,profile.body].filter(Boolean).join(" · ")],["생활 기반",[...profile.locations,profile.relocation,...profile.job,...profile.industry].filter(Boolean).join(" · ")],["학력",[profile.education,...profile.schools].filter(Boolean).join(" · ")],["경제",[profile.income,profile.worth].filter(Boolean).join(" · ")],["결혼·자녀",[profile.marriageHistory,profile.hasChildren,profile.existingChildrenCount,profile.custody,profile.marriageTiming,profile.children].filter(Boolean).join(" · ")],["가정 계획",[profile.dualIncome,profile.housing].filter(Boolean).join(" · ")],["가치와 생활",[profile.religion,profile.smoking,profile.drinking].filter(Boolean).join(" · ")],["성향",[...profile.personality,profile.mbti].filter(Boolean).join(" · ")],
-      ].map(([label,value])=><div key={label}><span>{label}</span><strong>{label==="기본 정보"?<><GenderIcon role={profile.role}/>{value}</>:value}</strong></div>)}</div></section>
+      ].map(([label,value])=><div key={label}><span>{label}</span><strong>{label==="기본 정보"?<><GenderIcon role={profile.role}/>{value}</>:value}</strong></div>)}</div><PhotoReactions photos={profile.photos}/></section>
       :dashboardTab==="messages"?<section className={styles.dashboardContent}>
         {membershipActive?<MessageCenter key={initialConversationId} userId={userId} initialConversationId={initialConversationId} embedded/>:<div className={styles.emptyInterests}><b>멤버십 회원 전용 메시지</b><p>서로 마음이 닿은 인연과 대화를 이어가려면 멤버십이 필요해요.</p><button type="button" onClick={()=>setPaymentOpen(true)}>멤버십 확인하기</button></div>}
       </section>
@@ -622,7 +622,7 @@ function ProfileDashboard(){
         </div>
       </section>}
       </div>
-      {dashboardTab==="stats"&&<ProfileStatsPanel photos={profile.photos}/>}
+      {dashboardTab==="stats"&&<ProfileStatsPanel/>}
       </div>
     </main>
     <PaymentModal open={paymentOpen} mode="membership" onClose={()=>setPaymentOpen(false)} onMembershipAttempt={recordPaymentAttempt}/>

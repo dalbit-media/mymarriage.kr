@@ -6,7 +6,7 @@ import { getRuntimeSetting } from "./runtime-settings";
 import { supportScripts } from "./support-scripts";
 
 type Entry = { question:string;keywords:string;answer:string };
-const supportTopics = ["파트너 프로그램","멤버십과 결제","프로필 이용","가입과 로그인","매칭과 대화","안전한 만남","연애나 만남에 대한 불안","결혼 고민","서비스 이용"] as const;
+const supportTopics = ["파트너 프로그램","멤버십과 결제","프로필 이용","가입과 로그인","매칭과 대화","안전한 만남","연애나 만남에 대한 불안","결혼 고민","서비스 이용","일반적인 고민","기타 또는 주제 불명"] as const;
 type SupportTopic = (typeof supportTopics)[number];
 const normalized = (value:string) => value.normalize("NFKC").toLocaleLowerCase("ko-KR").replace(/[\s\p{P}\p{S}]+/gu,"");
 
@@ -35,7 +35,8 @@ export function findSupportAnswer(database:DatabaseSync, message:string) {
 }
 
 export function needsHumanSupport(message:string) {
-  return /환불|결제.?오류|결제.?실패|신고|탈퇴|개인정보|계정.?복구|취소/i.test(message);
+  return /환불|결제.?오류|결제.?실패|신고|탈퇴|개인정보|계정.?복구/i.test(message) ||
+    /(?:결제|멤버십|이용권|구독|주문).{0,20}취소|취소.{0,20}(?:결제|멤버십|이용권|구독|주문)|^\s*취소(?:해\s*주세요|하고\s*싶(?:어요|습니다)|할\s*수\s*있나요|가\s*가능한가요|요)?[?.!\s]*$/i.test(message);
 }
 
 export function immediateSafetyAnswer(message:string) {
@@ -52,11 +53,24 @@ export function supportTopic(message:string):SupportTopic {
   if (/연애|소개팅|결혼|만남|인연/.test(message) && /불안|긴장|두렵|두려|걱정|자신\s*(?:이\s*)?없|위축/.test(message)) return "연애나 만남에 대한 불안";
   if (/매칭|인연|상대|대화|메시지|답장|소개팅|만남|데이트/i.test(message)) return "매칭과 대화";
   if (/결혼|가치관|재혼|연애|배우자/i.test(message)) return "결혼 고민";
-  return "서비스 이용";
+  if (/서비스|나의결혼|사이트|이용\s*방법/i.test(message)) return "서비스 이용";
+  if (/외롭|외로|속상|서운|힘들|걱정|불안|고민/.test(message)) return "일반적인 고민";
+  return "기타 또는 주제 불명";
 }
 
-export function supportFallbackAnswer(message:string, recentAnswers:string[]) {
+export function supportConversationTopic(message:string, previousQuestions:string[] = []):SupportTopic {
   const topic = supportTopic(message);
+  const followUp = /^(?:(?:그럼|그러면|그래서|그렇다면|그건|그것은|이건|이것은)\s*)?(?:어떻게\s*(?:해야\s*(?:해요|하나요|할까요|하죠)|하면\s*(?:돼요|되나요|좋을까요))|(?:좀\s*더|더)\s*(?:알려\s*(?:줘요|주세요|줄래요)|설명해\s*(?:줘요|주세요))|무슨\s*뜻(?:이에요|인가요)|왜\s*(?:그런가요|그렇죠|그래요))[\s?!.]*$/;
+  if (topic !== "기타 또는 주제 불명" || !followUp.test(message.trim())) return topic;
+  for (const question of previousQuestions) {
+    const previousTopic = supportTopic(question);
+    if (previousTopic !== "기타 또는 주제 불명" || !followUp.test(question.trim())) return previousTopic;
+  }
+  return topic;
+}
+
+export function supportFallbackAnswer(message:string, recentAnswers:string[], previousQuestions:string[] = []) {
+  const topic = supportConversationTopic(message,previousQuestions);
   const opening = topic==="매칭과 대화" || topic==="결혼 고민" || topic==="연애나 만남에 대한 불안"
     ? "인연을 찾는 과정에서 고민이 있으시군요. 어떤 점이 가장 마음에 걸리시는지 조금 더 들려주실 수 있을까요?"
     : topic==="프로필 이용"
@@ -67,10 +81,12 @@ export function supportFallbackAnswer(message:string, recentAnswers:string[]) {
           ? "가입이나 로그인에 관해 도와드릴게요. 어떤 단계에서 어려움을 겪고 계신가요?"
           : topic==="파트너 프로그램"
             ? "파트너 프로그램이 궁금하시군요. 가입 방법과 커미션 중 어떤 점을 안내해 드릴까요?"
-            : "말씀해 주셔서 고마워요. 제가 더 잘 도와드릴 수 있도록 궁금한 상황을 조금만 더 들려주시겠어요?";
+            : topic==="일반적인 고민"
+              ? "마음이 쓰이셨겠어요. 괜찮으시다면 어떤 점이 가장 신경 쓰이는지 들려주세요."
+              : "말씀해 주셔서 고마워요. 제가 질문을 정확히 이해하지 못했어요. 궁금하신 점을 조금만 더 알려주시겠어요?";
   const options = [
     opening,
-    "제가 앞선 말씀을 충분히 이해하지 못했네요. 마음에 걸리는 점을 편한 말로 조금 더 알려주실래요?",
+    "제가 앞선 말씀을 충분히 이해하지 못했네요. 어떤 도움이 필요하신지 편하게 말씀해 주세요.",
     "계속 원하는 답을 드리지 못해 죄송해요. 더 자세한 도움이 필요하시면 고객센터에도 문의해 주세요.",
     "말씀하신 고민을 제대로 돕고 싶어요. 지금 가장 궁금한 점 한 가지만 짚어 주실 수 있을까요?",
   ];
@@ -89,7 +105,7 @@ export async function requestSupportAI(topic:SupportTopic) {
     body:JSON.stringify({
       model,
       messages:[
-        {role:"system",content:"당신은 나의결혼의 디지털 상담 도우미 나결입니다. 따뜻하고 존중하는 한국어 존댓말로 1~3문장 답하세요. 실제 사람인 척하지 마세요. 사용자 질문 원문이나 이전 대화는 받지 못하며 주제만 알고 있습니다. 걱정이나 불안에 관한 주제라면 먼저 그 마음에 공감하고, 부담 없이 이야기할 수 있는 질문 하나를 건네세요. 사용자의 외모나 가치를 평가하거나 만남의 결과를 보장하지 마세요. 질문의 구체적인 내용을 아는 척하지 말고, 관련 있을 때만 제공된 공개 사실을 사용하세요. 요청하지 않은 서비스 홍보나 유료 멤버십 안내를 하지 마세요. 정책·결과를 추측하거나 개인정보나 결제정보를 요구하지 마세요. 개별 계정, 결제 문제나 위험 상황은 고객센터에 문의하도록 안내하세요."},
+        {role:"system",content:"당신은 나의결혼의 디지털 상담 도우미 나결입니다. 따뜻하고 자연스러운 한국어 존댓말로 1~3문장 답하세요. 실제 사람인 척하거나 지나치게 친밀하게 말하지 마세요. 사용자 질문 원문이나 이전 대화는 받지 못하며 주제만 알고 있습니다. 주제가 기타 또는 불명이거나 답을 알 수 없을 때는 서비스 질문이라고 추측하지 말고, 정확히 이해하지 못했다고 솔직하게 말한 뒤 무엇이 궁금한지 짧게 물어보세요. 걱정에 대해서는 부담 없이 공감하되 감정을 단정하지 마세요. 대화를 이어가기 위해 같은 질문을 반복하거나 매번 질문할 필요는 없습니다. 상담사나 치료사 역할을 하거나 진단·치료하지 말고, 사용자의 외모나 가치를 평가하거나 결과를 보장하지 마세요. 질문의 구체적인 내용을 아는 척하지 말고, 명확히 관련 있을 때만 제공된 공개 사실을 사용하세요. 요청하지 않은 서비스 홍보나 유료 멤버십 안내를 하지 마세요. 정책·결과를 추측하거나 개인정보나 결제정보를 요구하지 마세요. 개별 계정, 결제 문제나 위험 상황은 고객센터에 문의하도록 안내하세요."},
         {role:"user",content:`문의 주제: ${topic}\n공개 안내:\n${facts}`},
       ],
       max_tokens:300,

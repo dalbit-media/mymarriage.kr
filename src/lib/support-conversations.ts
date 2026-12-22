@@ -5,14 +5,14 @@ import { purgeSupportData } from "./support";
 
 export const supportConversationIdPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
-export function recentSupportAnswers(database:DatabaseSync, owner:string, id:string) {
+export function recentSupportTurns(database:DatabaseSync, owner:string, id:string) {
   const rows = database.prepare(`
-    SELECT t.answer FROM support_turns t
+    SELECT t.question, t.answer FROM support_turns t
     JOIN support_conversations c ON c.id=t.conversation_id
     WHERE c.id=? AND c.owner=? AND c.ended_at IS NULL
     ORDER BY t.id DESC LIMIT 3
-  `).all(id,owner) as {answer:string}[];
-  return rows.map(row=>row.answer);
+  `).all(id,owner) as {question:string;answer:string}[];
+  return rows;
 }
 
 export function recordSupportTurn(database:DatabaseSync, owner:string, id:string, question:string, answer:string, source:"script"|"ai"|"human"|"error") {

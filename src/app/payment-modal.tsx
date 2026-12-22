@@ -122,7 +122,7 @@ export default function PaymentModal({open,mode,onClose,onMembershipAttempt,onBa
   };
   const close=()=>{if(pending)return;setSelection(mode==="membership"?"1month":"50000");setComplete(false);setError("");setAuthRequired(false);setPromoCode("");setPromo(null);onClose();};
   return <div className={styles.backdrop} role="presentation" onMouseDown={close}>
-    <section className={`${styles.modal} ${mode==="membership"?styles.membership:""}`} role="dialog" aria-modal="true" aria-labelledby="payment-title" onMouseDown={event=>event.stopPropagation()}>
+    <section className={`${styles.modal} ${styles.checkout}`} role="dialog" aria-modal="true" aria-labelledby="payment-title" onMouseDown={event=>event.stopPropagation()}>
       <button className={styles.close} type="button" aria-label="닫기" disabled={pending} onClick={close}><X aria-hidden="true"/></button>
       {complete?<div className={styles.result}><span><WalletCards aria-hidden="true"/></span><p className={styles.eyebrow}>BALANCE ADDED</p><h2 id="payment-title">광고 잔액을 충전했어요</h2><p>데모 잔액 {selectedPrice.toLocaleString()}원이 반영되었습니다. 이제 카테고리 최소 입찰가 이상으로 광고를 시작할 수 있어요.</p><button className={styles.primary} type="button" onClick={close}>광고 관리로 돌아가기</button></div>:<>
         <p className={styles.eyebrow}>{mode==="membership"?"MEMBERSHIP":"AD BALANCE"}</p>
@@ -130,7 +130,7 @@ export default function PaymentModal({open,mode,onClose,onMembershipAttempt,onBa
         <p>{mode==="membership"?"사진과 상세 정보, 관심 표현을 이용해 보세요.":"충전한 데모 잔액에서 선택한 입찰가가 차감됩니다. 실제 결제는 발생하지 않습니다."}</p>
         <div className={styles.plans}>{Object.entries(plans).map(([id,plan])=>{
           const discount="regularPrice" in plan?plan.regularPrice-plan.price:0;
-          return <label key={id}><input type="radio" name="payment-plan" value={id} checked={selection===id} disabled={pending} onChange={()=>{setSelection(id);setPromo(null);setError("");}}/><span><b>{plan.label}</b><small>{discount>0?`기간 ${plan.description} · −${discount.toLocaleString("ko-KR")}원`:plan.description}</small></span><span className={styles.planPrice}>{discount>0&&"regularPrice" in plan&&<small>정가 <del>{plan.regularPrice.toLocaleString("ko-KR")}원</del></small>}<strong>{plan.price.toLocaleString("ko-KR")}원</strong></span></label>;
+          return <label key={id}><input type="radio" name="payment-plan" value={id} checked={selection===id} disabled={pending} onChange={()=>{setSelection(id);setPromo(null);setError("");}}/><span><b>{plan.label}</b><small>{discount>0?`기간 ${plan.description}`:plan.description}</small>{discount>0&&<small className={styles.planSavings}>−{discount.toLocaleString("ko-KR")}원</small>}</span><span className={styles.planPrice}>{discount>0&&"regularPrice" in plan&&<small>정가 <del>{plan.regularPrice.toLocaleString("ko-KR")}원</del></small>}<strong>{plan.price.toLocaleString("ko-KR")}원</strong></span></label>;
         })}</div>
         {selectedMembershipPlan&&<div className={styles.promotion}>
           <label htmlFor="promo-code">프로모션 코드 <small>(선택 · 기간 할인 후 적용)</small></label>

@@ -2,8 +2,8 @@ import { NextResponse } from "next/server";
 import { getDatabase } from "../../../../lib/database";
 import { isTrustedMutationRequest } from "../../../../lib/mutation-request";
 import { getRuntimeSetting } from "../../../../lib/runtime-settings";
-import { findSupportAnswer, immediateSafetyAnswer, needsHumanSupport, purgeSupportData, requestSupportAI, supportDay, supportFallbackAnswer, supportLimit, supportTopic } from "../../../../lib/support";
-import { recentSupportAnswers, recordSupportTurn, supportConversationIdPattern } from "../../../../lib/support-conversations";
+import { findSupportAnswer, immediateSafetyAnswer, needsHumanSupport, purgeSupportData, requestSupportAI, supportConversationTopic, supportDay, supportFallbackAnswer, supportLimit } from "../../../../lib/support";
+import { recentSupportTurns, recordSupportTurn, supportConversationIdPattern } from "../../../../lib/support-conversations";
 import { getSupportIdentity, setSupportCookie, supportConversationOwner } from "../../../../lib/support-identity";
 
 export function OPTIONS() { return new NextResponse(null,{status:403}); }
@@ -53,11 +53,13 @@ export async function POST(request:Request) {
   }
 
   const database = getDatabase();
-  const recent = training && typeof body.conversationId==="string" ? recentSupportAnswers(database,owner,body.conversationId) : [];
+  const turns = training && typeof body.conversationId==="string" ? recentSupportTurns(database,owner,body.conversationId) : [];
+  const recent = turns.map(turn=>turn.answer);
+  const previousQuestions = turns.map(turn=>turn.question);
   const scripted = findSupportAnswer(database,message);
   const repeated = Boolean(scripted && scripted===recent[0]);
   const useAI = (!scripted || repeated) && getRuntimeSetting("SUPPORT_AI_ENABLED") === "true";
-  const fallback = () => reply({answer:supportFallbackAnswer(message,recent),source:"human",handoff:"community"});
+  const fallback = () => reply({answer:supportFallbackAnswer(message,recent,previousQuestions),source:"human",handoff:"community"});
   if ((!scripted || repeated) && !useAI) {
     return fallback();
   }
@@ -78,7 +80,7 @@ export async function POST(request:Request) {
   `).run(supportDay(),limit);
   if (!usage.changes) return fallback();
   try {
-    const answer = await requestSupportAI(supportTopic(message));
+    const answer = await requestSupportAI(supportConversationTopic(message,previousQuestions));
     if (recent.includes(answer)) {
       return fallback();
     }

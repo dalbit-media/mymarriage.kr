@@ -36,16 +36,20 @@ test("membership picker displays regular prices and term savings without affecti
     "@tosspayments/tosspayments-sdk": { loadTossPayments: () => {} },
     "next/link": { __esModule: true, default: "a" },
     "../lib/payment-plans": plans,
-    "./payment-modal.module.css": { __esModule: true, default: {} },
+    "./payment-modal.module.css": { __esModule: true, default: {modal:"modal",checkout:"checkout"} },
   });
   const render = mode => renderToStaticMarkup(createElement(modal.default, { open: true, mode, onClose: () => {} }));
   const membership = render("membership");
-  assert.match(membership, /기간 10% 할인 · −14,700원/);
+  assert.match(membership, /기간 10% 할인<\/small><small[^>]*>−14,700원<\/small>/);
   assert.match(membership, /정가 <del>147,000원<\/del>/);
-  assert.match(membership, /기간 20% 할인 · −58,800원/);
+  assert.match(membership, /기간 20% 할인<\/small><small[^>]*>−58,800원<\/small>/);
   assert.match(membership, /정가 <del>294,000원<\/del>/);
   assert.match(membership, /멤버십 가격 내역.*정가.*49,000원.*기간 할인 \(0%\).*0원.*프로모션 추가 할인 \(미적용\).*0원.*결제 예정 금액.*49,000원/);
-  assert.doesNotMatch(render("balance"), /멤버십 가격 내역|기간 할인|정가/);
+  const balance = render("balance");
+  assert.match(membership, /class="modal checkout"/);
+  assert.match(balance, /class="modal checkout"/);
+  assert.match(balance, /50,000원.*100,000원.*300,000원/);
+  assert.doesNotMatch(balance, /멤버십 가격 내역|기간 할인|정가/);
 });
 
 test("admin promotion rows are plain objects when passed to the client", async () => {

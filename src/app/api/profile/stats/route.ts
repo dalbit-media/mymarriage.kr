@@ -13,7 +13,10 @@ export async function GET() {
   const profile = database.prepare("SELECT data FROM profiles WHERE user_id = ?").get(user.id) as { data: string } | undefined;
   if (!profile) return NextResponse.json({ error: "프로필을 찾을 수 없습니다." }, { status: 404 });
 
-  const since = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString();
+  const now = Date.now();
+  const since = new Date(now - 30 * 24 * 60 * 60 * 1000).toISOString();
+  const previousSince = new Date(now - 60 * 24 * 60 * 60 * 1000).toISOString();
+  const until = new Date(now).toISOString();
   const profilePath = `/profiles/${user.id}`;
   const views = database.prepare(`
     SELECT COUNT(*) AS total_views,
@@ -35,11 +38,12 @@ export async function GET() {
   const photoCounts = database.prepare(`
     SELECT photo_key,
       COUNT(DISTINCT viewer_user_id) AS views,
-      COUNT(DISTINCT CASE WHEN day >= ? THEN viewer_user_id END) AS recent_views
+      COUNT(DISTINCT CASE WHEN created_at >= ? AND created_at < ? THEN viewer_user_id END) AS recent_views,
+      COUNT(DISTINCT CASE WHEN created_at >= ? AND created_at < ? THEN viewer_user_id END) AS previous_views
     FROM profile_photo_views
     WHERE profile_user_id = ?
     GROUP BY photo_key
-  `).all(since.slice(0, 10), user.id) as { photo_key: string; views: number; recent_views: number }[];
+  `).all(since, until, previousSince, since, user.id) as { photo_key: string; views: number; recent_views: number; previous_views: number }[];
   const photos = JSON.parse(profile.data) as ProfileData;
   const photoSources = Array.isArray(photos.photos) ? photos.photos.filter((photo): photo is string => typeof photo === "string" && photo.length > 0) : [];
   const countsByKey = new Map(photoCounts.map((photo) => [photo.photo_key, photo]));
@@ -53,7 +57,7 @@ export async function GET() {
     receivedInterests: Number(receivedInterests.total),
     photos: photoSources.map((source, index) => {
       const photo = countsByKey.get(createHash("sha256").update(source).digest("hex"));
-      return { index, views: Number(photo?.views ?? 0), recentViews: Number(photo?.recent_views ?? 0) };
+      return { index, views: Number(photo?.views ?? 0), recentViews: Number(photo?.recent_views ?? 0), previousViews: Number(photo?.previous_views ?? 0) };
     }),
   });
 }
